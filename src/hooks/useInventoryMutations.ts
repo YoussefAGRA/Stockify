@@ -10,6 +10,7 @@ import type {
 } from "@/types/inventory";
 import type { DemoStore } from "@/lib/demo-store";
 import { generateStockAlerts } from "@/lib/notification-generators";
+import { supabaseRepository } from "@/lib/repository";
 
 interface MutationResult<TData> {
   mutate: (data: TData, opts?: { onSuccess?: () => void; onError?: (e: Error) => void }) => void;
@@ -50,18 +51,41 @@ function useDemoMutation<TData>(
   return { mutate, isLoading, error };
 }
 
+function notifyItemsChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("inventory:items:changed"));
+  }
+}
+
 export function useCreateItem() {
-  return useDemoMutation<Item>((store, data) => store.createItem(data));
+  return useSupplierMutation<Item>((data) => {
+    return supabaseRepository.createItem(data).then((result) => {
+      notifyItemsChanged();
+      return result;
+    });
+  });
 }
 
 export function useUpdateItem() {
-  return useDemoMutation<{ id: string; updates: Partial<Item> }>((store, { id, updates }) =>
-    store.updateItem(id, updates),
-  );
+  return useSupplierMutation<{ id: string; updates: Partial<Item> }>(({ id, updates }) => {
+    return supabaseRepository.updateItem(id, updates).then((result) => {
+      if (result) {
+        notifyItemsChanged();
+      }
+      return result;
+    });
+  });
 }
 
 export function useDeleteItem() {
-  return useDemoMutation<string>((store, id) => store.deleteItem(id));
+  return useSupplierMutation<string>((id) => {
+    return supabaseRepository.deleteItem(id).then((result) => {
+      if (result) {
+        notifyItemsChanged();
+      }
+      return result;
+    });
+  });
 }
 
 export function useCreateMovement() {
@@ -85,18 +109,54 @@ export function useDeletePurchaseOrder() {
   return useDemoMutation<string>((store, id) => store.deletePurchaseOrder(id));
 }
 
+function notifySuppliersChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("inventory:suppliers:changed"));
+  }
+}
+
+function useSupplierMutation<TData>(
+  handler: (data: TData) => Promise<unknown>,
+): MutationResult<TData> {
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<Error | null>(null);
+
+  const mutate = useCallback(
+    (data: TData, opts?: { onSuccess?: () => void; onError?: (e: Error) => void }) => {
+      setIsLoading(true);
+      handler(data)
+        .then(() => {
+          setError(null);
+          notifySuppliersChanged();
+          opts?.onSuccess?.();
+        })
+        .catch((e) => {
+          const err = e instanceof Error ? e : new Error(String(e));
+          setError(err);
+          opts?.onError?.(err);
+        })
+        .finally(() => {
+          setIsLoading(false);
+        });
+    },
+    [handler],
+  );
+
+  return { mutate, isLoading, error };
+}
+
 export function useCreateSupplier() {
-  return useDemoMutation<Supplier>((store, data) => store.createSupplier(data));
+  return useSupplierMutation<Supplier>((data) => supabaseRepository.createSupplier(data));
 }
 
 export function useUpdateSupplier() {
-  return useDemoMutation<{ id: string; updates: Partial<Supplier> }>((store, { id, updates }) =>
-    store.updateSupplier(id, updates),
+  return useSupplierMutation<{ id: string; updates: Partial<Supplier> }>(({ id, updates }) =>
+    supabaseRepository.updateSupplier(id, updates),
   );
 }
 
 export function useDeleteSupplier() {
-  return useDemoMutation<string>((store, id) => store.deleteSupplier(id));
+  return useSupplierMutation<string>((id) => supabaseRepository.deleteSupplier(id));
 }
 
 export function useCreateRequest() {
@@ -124,16 +184,39 @@ export function useDeleteLocation() {
 }
 
 // ─── Category mutations ─────────────────────────────────
+function notifyCategoriesChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("inventory:categories:changed"));
+  }
+}
+
 export function useCreateCategory() {
-  return useDemoMutation<import("@/types/inventory").Category>((store, data) => store.createCategory(data));
+  return useSupplierMutation<import("@/types/inventory").Category>((data) => {
+    return supabaseRepository.createCategory(data).then((result) => {
+      notifyCategoriesChanged();
+      return result;
+    });
+  });
 }
 
 export function useUpdateCategory() {
-  return useDemoMutation<{ id: string; updates: Partial<import("@/types/inventory").Category> }>((store, { id, updates }) =>
-    store.updateCategory(id, updates),
-  );
+  return useSupplierMutation<{ id: string; updates: Partial<import("@/types/inventory").Category> }>(({ id, updates }) => {
+    return supabaseRepository.updateCategory(id, updates).then((result) => {
+      if (result) {
+        notifyCategoriesChanged();
+      }
+      return result;
+    });
+  });
 }
 
 export function useDeleteCategory() {
-  return useDemoMutation<string>((store, id) => store.deleteCategory(id));
+  return useSupplierMutation<string>((id) => {
+    return supabaseRepository.deleteCategory(id).then((result) => {
+      if (result) {
+        notifyCategoriesChanged();
+      }
+      return result;
+    });
+  });
 }

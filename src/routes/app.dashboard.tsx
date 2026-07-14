@@ -9,7 +9,7 @@ import { DashboardReorderSection } from "@/components/insights/DashboardReorderS
 import { DashboardAnomalySection } from "@/components/insights/DashboardAnomalySection";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
 
-import { useStockSummary } from "@/hooks/useInventoryData";
+import { useItems, useMovements, useStockSummary, useSuppliers } from "@/hooks/useInventoryData";
 import { useAlertGenerator } from "@/hooks/useStockAlertGenerator";
 import { useDemo } from "@/hooks/useDemo";
 import { useOnboarding, type TourStep } from "@/hooks/useOnboarding";
@@ -30,12 +30,11 @@ export const Route = createFileRoute("/app/dashboard")({
 
 function DashboardPage() {
   const { data: summary } = useStockSummary();
-  const { demoStore, isDemo } = useDemo();
+  const { data: items } = useItems();
+  const { data: movements } = useMovements();
+  const { data: suppliers } = useSuppliers();
+  const { isDemo } = useDemo();
   useAlertGenerator();
-
-  const items = demoStore?.getItems() ?? [];
-  const movements = demoStore?.getMovements() ?? [];
-  const suppliers = demoStore?.getSuppliers() ?? [];
 
   const tour = useOnboarding("dashboard");
   

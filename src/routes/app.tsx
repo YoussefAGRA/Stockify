@@ -29,26 +29,11 @@ function AppLayout() {
 
   // Role-based route guard
   useEffect(() => {
-    if (isDemo && !canAccessRoute(location.pathname, role)) {
+    if (!canAccessRoute(location.pathname, role)) {
       toast.error("You don't have permission to access that page.");
       navigate({ to: "/app/dashboard" });
     }
-  }, [location.pathname, role, navigate, isDemo]);
-
-  // Demo guard — redirect to landing if not in demo
-  useEffect(() => {
-    if (!isDemo) {
-      navigate({ to: "/" });
-    }
-  }, [isDemo, navigate]);
-
-  if (!isDemo) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />
-      </div>
-    );
-  }
+  }, [location.pathname, role, navigate]);
 
   return (
     <div className="flex h-screen flex-col overflow-hidden bg-background">
