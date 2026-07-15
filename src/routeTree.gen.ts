@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as TestSupabaseRouteImport } from './routes/test-supabase'
 import { Route as TestSeedRouteImport } from './routes/test-seed'
 import { Route as RegisterRouteImport } from './routes/register'
@@ -28,6 +29,11 @@ import { Route as AppCatalogRouteImport } from './routes/app.catalog'
 import { Route as AppAnalyticsRouteImport } from './routes/app.analytics'
 import { Route as AppAiInsightsRouteImport } from './routes/app.ai-insights'
 
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TestSupabaseRoute = TestSupabaseRouteImport.update({
   id: '/test-supabase',
   path: '/test-supabase',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/test-seed': typeof TestSeedRoute
   '/test-supabase': typeof TestSupabaseRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/ai-insights': typeof AppAiInsightsRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/catalog': typeof AppCatalogRoute
@@ -145,6 +152,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/test-seed': typeof TestSeedRoute
   '/test-supabase': typeof TestSupabaseRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/ai-insights': typeof AppAiInsightsRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/catalog': typeof AppCatalogRoute
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/test-seed': typeof TestSeedRoute
   '/test-supabase': typeof TestSupabaseRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/app/ai-insights': typeof AppAiInsightsRoute
   '/app/analytics': typeof AppAnalyticsRoute
   '/app/catalog': typeof AppCatalogRoute
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/test-seed'
     | '/test-supabase'
+    | '/verify-email'
     | '/app/ai-insights'
     | '/app/analytics'
     | '/app/catalog'
@@ -207,6 +217,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/test-seed'
     | '/test-supabase'
+    | '/verify-email'
     | '/app/ai-insights'
     | '/app/analytics'
     | '/app/catalog'
@@ -227,6 +238,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/test-seed'
     | '/test-supabase'
+    | '/verify-email'
     | '/app/ai-insights'
     | '/app/analytics'
     | '/app/catalog'
@@ -248,10 +260,18 @@ export interface RootRouteChildren {
   RegisterRoute: typeof RegisterRoute
   TestSeedRoute: typeof TestSeedRoute
   TestSupabaseRoute: typeof TestSupabaseRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/test-supabase': {
       id: '/test-supabase'
       path: '/test-supabase'
@@ -420,6 +440,7 @@ const rootRouteChildren: RootRouteChildren = {
   RegisterRoute: RegisterRoute,
   TestSeedRoute: TestSeedRoute,
   TestSupabaseRoute: TestSupabaseRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

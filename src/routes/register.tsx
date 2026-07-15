@@ -21,10 +21,12 @@ function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    setSuccess(null);
 
     if (password !== confirmPassword) {
       setError("Passwords do not match.");
@@ -35,7 +37,8 @@ function RegisterPage() {
 
     try {
       await signUp(email, password);
-      navigate({ to: "/login" });
+      setSuccess("Account created successfully. Please verify your email to continue.");
+      navigate({ to: "/verify-email", search: { email } });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unable to create account.";
       setError(message);
@@ -59,6 +62,12 @@ function RegisterPage() {
             <Alert variant="destructive">
               <AlertTitle>Registration error</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
+            </Alert>
+          ) : null}
+          {success ? (
+            <Alert variant="success">
+              <AlertTitle>Registration successful</AlertTitle>
+              <AlertDescription>{success}</AlertDescription>
             </Alert>
           ) : null}
 
