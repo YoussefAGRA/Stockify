@@ -94,6 +94,7 @@ export function useItemById(id: string): QueryResult<Item | undefined> {
 }
 
 export function useCategories(): QueryResult<Category[]> {
+  const { isDemo, demoStore } = useDemo();
   const [data, setData] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -113,8 +114,9 @@ export function useCategories(): QueryResult<Category[]> {
         }
       } catch (err) {
         if (!cancelled) {
-          setError(err instanceof Error ? err : new Error(String(err)));
-          setData([]);
+          const errorObject = err instanceof Error ? err : new Error(String(err));
+          setError(errorObject);
+          setData(isDemo && demoStore ? demoStore.getCategories() : []);
           setIsLoading(false);
         }
       }
@@ -131,7 +133,7 @@ export function useCategories(): QueryResult<Category[]> {
       cancelled = true;
       window.removeEventListener("inventory:categories:changed", handleRefresh);
     };
-  }, [refreshKey]);
+  }, [isDemo, demoStore, refreshKey]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }

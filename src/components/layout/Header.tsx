@@ -25,6 +25,7 @@ import { NotificationCenter } from "@/components/notifications/NotificationCente
 import { useDemo } from "@/hooks/useDemo";
 import { useRole } from "@/hooks/useRole";
 import { PermissionGate } from "@/hooks/usePermissions";
+import { signOut } from "@/lib/supabase/auth";
 
 const ROLE_BADGE_STYLES: Record<string, string> = {
   admin: "bg-primary/15 text-primary border-primary/20",
@@ -54,6 +55,11 @@ export function Header() {
   const handleExit = async () => {
     await navigate({ to: "/" });
     exitDemoMode();
+  };
+
+  const handleSignOut = async () => {
+    await signOut();
+    navigate({ to: "/" });
   };
 
   // CMD+K / Ctrl+K shortcut
@@ -119,6 +125,10 @@ export function Header() {
           <DropdownMenuItem onClick={handleExit}>
             <LogOut className="mr-2 h-4 w-4" />
             Exit demo
+          </DropdownMenuItem>
+          <DropdownMenuItem onClick={handleSignOut}>
+            <LogOut className="mr-2 h-4 w-4" />
+            Logout
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

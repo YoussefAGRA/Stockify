@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { useAuth } from "@/hooks/useAuth";
 import { useDemo } from "@/hooks/useDemo";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { useState, useEffect } from "react";
@@ -329,8 +330,15 @@ function FeatureTabsSection() {
 
 /* ─── Page ───────────────────────────────────────────── */
 function LandingPage() {
+  const { user } = useAuth();
   const { enterDemoMode } = useDemo();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (user) {
+      navigate({ to: "/app/dashboard" });
+    }
+  }, [user, navigate]);
 
   const handleTryDemo = () => {
     enterDemoMode();
