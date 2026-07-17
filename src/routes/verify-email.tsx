@@ -1,8 +1,8 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Mail, Loader2 } from "lucide-react";
+import { Mail, Loader2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getSession } from "@/lib/supabase/auth";
+import { getSession, getCurrentUser } from "@/lib/supabase/auth";
 
 interface VerifyEmailSearch {
   email?: string;
@@ -21,26 +21,42 @@ export const Route = createFileRoute("/verify-email")({
 function VerifyEmailPage() {
   const navigate = useNavigate();
   const { email } = Route.useSearch();
+  const [isVerified, setIsVerified] = useState(false);
 
   useEffect(() => {
-    const intervalId = window.setInterval(async () => {
-      try {
-        const sessionResult = await getSession();
-        const session = (sessionResult as any)?.session ?? null;
-        const user = session?.user ?? null;
-        const isVerified = !!user?.email_confirmed_at;
+    let intervalId: ReturnType<typeof setInterval> | undefined;
+    let redirectTimeoutId: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
 
-        if (session && user && isVerified) {
-          clearInterval(intervalId);
+    const checkVerification = async () => {
+      if (stopped) return;
+
+      try {
+        const { session } = await getSession();
+        if (!session) return;
+
+        const user = await getCurrentUser();
+        if (!user?.email_confirmed_at) return;
+
+        stopped = true;
+        if (intervalId !== undefined) clearInterval(intervalId);
+        setIsVerified(true);
+
+        redirectTimeoutId = setTimeout(() => {
           navigate({ to: "/app/dashboard" });
-        }
-      } catch (error) {
+        }, 2000);
+      } catch {
         // ignore polling errors and continue retrying
       }
-    }, 5000);
+    };
+
+    intervalId = setInterval(checkVerification, 5000);
+    void checkVerification();
 
     return () => {
-      clearInterval(intervalId);
+      stopped = true;
+      if (intervalId !== undefined) clearInterval(intervalId);
+      if (redirectTimeoutId !== undefined) clearTimeout(redirectTimeoutId);
     };
   }, [navigate]);
 
@@ -64,11 +80,23 @@ function VerifyEmailPage() {
           </div>
 
           <div className="flex items-center gap-3 rounded-3xl bg-background/80 px-6 py-5 shadow-sm ring-1 ring-border">
-            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-            <div className="text-left">
-              <p className="text-sm font-medium text-foreground">Waiting for email verification</p>
-              <p className="text-xs text-muted-foreground">You can leave this page open while we verify your account.</p>
-            </div>
+            {isVerified ? (
+              <>
+                <CheckCircle2 className="h-10 w-10 text-green-600" />
+                <div className="text-left">
+                  <p className="text-sm font-medium text-foreground">Email verified successfully</p>
+                  <p className="text-xs text-muted-foreground">Redirecting to your dashboard…</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <Loader2 className="h-10 w-10 animate-spin text-primary" />
+                <div className="text-left">
+                  <p className="text-sm font-medium text-foreground">Waiting for email verification</p>
+                  <p className="text-xs text-muted-foreground">You can leave this page open while we verify your account.</p>
+                </div>
+              </>
+            )}
           </div>
 
           <Button variant="outline" onClick={() => navigate({ to: "/login" })}>
