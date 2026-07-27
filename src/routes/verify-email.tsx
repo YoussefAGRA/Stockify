@@ -5,6 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { getSession, getCurrentUser } from "@/lib/supabase/auth";
 import { supabase } from "@/lib/supabase/client";
+import {
+  type RegisterFormDraft,
+  readRegisterFormDraft,
+  saveRegisterFormDraft,
+} from "@/lib/register-draft";
 
 interface VerifyEmailSearch {
   email?: string;
@@ -13,39 +18,7 @@ interface VerifyEmailSearch {
   confirmPassword?: string;
 }
 
-interface RegisterFormDraft {
-  fullName?: string;
-  password?: string;
-  confirmPassword?: string;
-}
-
 const RESEND_COOLDOWN_SECONDS = 60;
-const REGISTER_FORM_DRAFT_KEY = "stockify:register-form-draft";
-
-function readRegisterFormDraft(): RegisterFormDraft {
-  try {
-    const raw = sessionStorage.getItem(REGISTER_FORM_DRAFT_KEY);
-    if (!raw) return {};
-
-    const parsed = JSON.parse(raw) as RegisterFormDraft;
-    return {
-      fullName: typeof parsed.fullName === "string" ? parsed.fullName : undefined,
-      password: typeof parsed.password === "string" ? parsed.password : undefined,
-      confirmPassword:
-        typeof parsed.confirmPassword === "string" ? parsed.confirmPassword : undefined,
-    };
-  } catch {
-    return {};
-  }
-}
-
-function saveRegisterFormDraft(draft: RegisterFormDraft) {
-  try {
-    sessionStorage.setItem(REGISTER_FORM_DRAFT_KEY, JSON.stringify(draft));
-  } catch {
-    // ignore storage errors
-  }
-}
 
 export const Route = createFileRoute("/verify-email")({
   component: VerifyEmailPage,
@@ -111,7 +84,6 @@ function VerifyEmailPage() {
 
     navigate({
       to: "/register",
-      search: draft.fullName ? { fullName: draft.fullName } : {},
     });
   }
 

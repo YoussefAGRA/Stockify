@@ -1,10 +1,15 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { signUp } from "@/lib/supabase/auth";
+import {
+  readRegisterFormDraft,
+  saveRegisterFormDraft,
+  clearRegisterFormDraft,
+} from "@/lib/register-draft";
 
 export const Route = createFileRoute("/register")({
   component: RegisterPage,
@@ -15,13 +20,19 @@ export const Route = createFileRoute("/register")({
 
 function RegisterPage() {
   const navigate = useNavigate();
-  const [fullName, setFullName] = useState("");
+  const [draft] = useState(() => readRegisterFormDraft());
+  const [fullName, setFullName] = useState(draft.fullName ?? "");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [password, setPassword] = useState(draft.password ?? "");
+  const [confirmPassword, setConfirmPassword] = useState(draft.confirmPassword ?? "");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Clear temporary storage once draft has been restored into state
+    clearRegisterFormDraft();
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,6 +47,7 @@ function RegisterPage() {
     setLoading(true);
 
     try {
+      saveRegisterFormDraft({ fullName, password, confirmPassword });
       await signUp(email, password);
       setSuccess("Account created successfully. Please verify your email to continue.");
       navigate({ to: "/verify-email", search: { email } });
