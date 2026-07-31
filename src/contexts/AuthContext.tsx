@@ -1,20 +1,18 @@
 import React, { createContext, useEffect, useState, ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { supabase } from "../lib/supabase/client";
 import {
   signInWithEmail,
   signUp as signUpFn,
   signOut as signOutFn,
-  getSession,
-  getCurrentUser,
-  onAuthStateChange,
 } from "../lib/supabase/auth";
 
 export type AuthContextType = {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signInWithEmail: (email: string, password: string) => Promise<any>;
-  signUp: (email: string, password: string) => Promise<any>;
+  signInWithEmail: (email: string, password: string) => ReturnType<typeof signInWithEmail>;
+  signUp: (email: string, password: string) => ReturnType<typeof signUpFn>;
   signOut: () => Promise<void>;
 };
 
@@ -23,9 +21,9 @@ export const AuthContext = createContext<AuthContextType>({
   session: null,
   loading: true,
   // default placeholders to catch misuse before provider mounts
-  signInWithEmail: async () => Promise.reject(new Error("AuthProvider not mounted")),
-  signUp: async () => Promise.reject(new Error("AuthProvider not mounted")),
-  signOut: async () => Promise.reject(new Error("AuthProvider not mounted")),
+  signInWithEmail: () => Promise.reject(new Error("AuthProvider not mounted")),
+  signUp: () => Promise.reject(new Error("AuthProvider not mounted")),
+  signOut: () => Promise.reject(new Error("AuthProvider not mounted")),
 });
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -36,50 +34,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    async function init() {
-      setLoading(true);
-      try {
-        const sessionData = await getSession();
-        // `getSession()` in our helper returns the raw `data` object from Supabase SDK
-        const currentSession = (sessionData as any)?.session ?? null;
-        if (!mounted) return;
-        setSession(currentSession as Session | null);
-
-        const currentUser = await getCurrentUser();
-        if (!mounted) return;
-        setUser(currentUser as User | null);
-      } catch (err) {
-        // eslint-disable-next-line no-console
-        console.error("AuthProvider initialization error:", err);
-      } finally {
-        if (mounted) setLoading(false);
-      }
-    }
-
-    init();
-
-    // subscribe to auth changes
-    let unsubscribe = () => {};
-    try {
-      const unsub = onAuthStateChange((event, payload) => {
-        // payload may be the session object or { session }
-        const sess = (payload as any)?.session ?? (payload as any) ?? null;
-        setSession(sess as Session | null);
-        setUser((sess as any)?.user ?? null);
-      });
-      unsubscribe = unsub ?? (() => {});
-    } catch (err) {
-      // eslint-disable-next-line no-console
-      console.error("Failed to subscribe to auth state changes:", err);
-    }
+    // Subscribe to auth state changes — this is the single source of truth.
+    // onAuthStateChange fires immediately with the current session on mount,
+    // so no separate getSession() call is needed for initialization.
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+      if (!mounted) return;
+      setSession(currentSession);
+      setUser(currentSession?.user ?? null);
+      setLoading(false);
+    });
 
     return () => {
       mounted = false;
-      try {
-        unsubscribe();
-      } catch (_) {
-        // ignore
-      }
+      subscription.unsubscribe();
     };
   }, []);
 

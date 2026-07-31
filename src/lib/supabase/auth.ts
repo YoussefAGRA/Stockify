@@ -46,9 +46,11 @@ export async function getCurrentUser() {
 
 /**
  * Subscribe to auth state changes. Returns an unsubscribe function.
+ * @deprecated Prefer calling supabase.auth.onAuthStateChange() directly
+ * using the canonical client from "@/lib/supabase/client".
  */
 export function onAuthStateChange(
-  callback: (event: string, session: any) => void
+  callback: (event: string, session: import("@supabase/supabase-js").Session | null) => void
 ) {
   const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
     try {
@@ -56,7 +58,6 @@ export function onAuthStateChange(
     } catch (err) {
       // swallow callback errors to avoid breaking the subscription
       // but surface to console for debugging
-      // eslint-disable-next-line no-console
       console.error("onAuthStateChange callback error:", err);
     }
   });
@@ -64,7 +65,7 @@ export function onAuthStateChange(
   return () => {
     try {
       listener?.subscription.unsubscribe();
-    } catch (err) {
+    } catch (_err) {
       // ignore unsubscribe errors
     }
   };

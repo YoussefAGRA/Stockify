@@ -1,6 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
-
-export const supabase = createClient(
-  import.meta.env.VITE_SUPABASE_URL,
-  import.meta.env.VITE_SUPABASE_ANON_KEY
-);
+// Re-export from the canonical client to avoid duplicate instances.
+// All modules should prefer importing directly from "@/lib/supabase/client".
+export { supabase } from "./supabase/client";

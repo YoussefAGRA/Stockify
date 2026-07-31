@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Mail, Loader2, CheckCircle2 } from "lucide-react";
+import { Mail, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { getSession, getCurrentUser } from "@/lib/supabase/auth";
 import { supabase } from "@/lib/supabase/client";
 import {
   type RegisterFormDraft,
@@ -44,24 +43,16 @@ function VerifyEmailPage() {
   } = Route.useSearch();
   const [resolvedEmail, setResolvedEmail] = useState(emailFromSearch);
   const [isVerified, setIsVerified] = useState(false);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
   const [resendLoading, setResendLoading] = useState(false);
   const [resendSuccess, setResendSuccess] = useState<string | null>(null);
   const [resendError, setResendError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
 
-  useEffect(() => {
-    if (emailFromSearch) {
-      setResolvedEmail(emailFromSearch);
-      return;
-    }
+  // Guard: ensures redirect fires at most once regardless of how many events fire
+  const hasRedirected = useRef(false);
 
-    void getSession().then(({ session }) => {
-      if (session?.user?.email) {
-        setResolvedEmail(session.user.email);
-      }
-    });
-  }, [emailFromSearch]);
-
+  // ── Persist draft form data ──────────────────────────────────────────────
   useEffect(() => {
     const draft: RegisterFormDraft = { fullName, password, confirmPassword };
     if (!draft.fullName && !draft.password && !draft.confirmPassword) return;
@@ -72,6 +63,82 @@ function VerifyEmailPage() {
     });
   }, [fullName, password, confirmPassword]);
 
+  // ── Resend cooldown timer ────────────────────────────────────────────────
+  useEffect(() => {
+    if (cooldown <= 0) return;
+
+    const intervalId = setInterval(() => {
+      setCooldown((current) => Math.max(0, current - 1));
+    }, 1000);
+
+    return () => clearInterval(intervalId);
+  }, [cooldown > 0]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Helper: confirm and redirect ─────────────────────────────────────────
+  function triggerSuccessRedirect() {
+    if (hasRedirected.current) return;
+    hasRedirected.current = true;
+    setIsVerified(true);
+    setTimeout(() => {
+      navigate({ to: "/app/dashboard" });
+    }, 2000);
+  }
+
+  // ── Main verification logic ──────────────────────────────────────────────
+  useEffect(() => {
+    let mounted = true;
+
+    /**
+     * Verify the current user server-side.
+     * Returns true if the email is confirmed, false otherwise.
+     */
+    async function checkConfirmed(): Promise<boolean> {
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (error || !data.user) return false;
+
+        // Resolve the display email from server data if not in search params
+        if (mounted && !emailFromSearch && data.user.email) {
+          setResolvedEmail(data.user.email);
+        }
+
+        return Boolean(data.user.email_confirmed_at);
+      } catch {
+        return false;
+      }
+    }
+
+    // Initial check: handles page reload after confirmation or already-confirmed session
+    checkConfirmed().then((confirmed) => {
+      if (mounted && confirmed) triggerSuccessRedirect();
+    });
+
+    // Reactive listener: fires the moment Supabase exchanges the token from the email link
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange(async (event, session) => {
+      if (!mounted) return;
+
+      if (event === "SIGNED_IN" && session?.user) {
+        // Confirm server-side — never trust localStorage alone
+        const confirmed = await checkConfirmed();
+        if (mounted && confirmed) triggerSuccessRedirect();
+      }
+
+      if (event === "SIGNED_OUT") {
+        hasRedirected.current = false;
+        setIsVerified(false);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // ── Use another email ────────────────────────────────────────────────────
   function handleUseAnotherEmail() {
     const storedDraft = readRegisterFormDraft();
     const draft: RegisterFormDraft = {
@@ -87,16 +154,7 @@ function VerifyEmailPage() {
     });
   }
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-
-    const intervalId = setInterval(() => {
-      setCooldown((current) => Math.max(0, current - 1));
-    }, 1000);
-
-    return () => clearInterval(intervalId);
-  }, [cooldown > 0]);
-
+  // ── Resend verification email ─────────────────────────────────────────────
   async function handleResend() {
     if (resendLoading || cooldown > 0 || !resolvedEmail || isVerified) return;
 
@@ -124,43 +182,6 @@ function VerifyEmailPage() {
 
   const isResendDisabled = resendLoading || cooldown > 0 || !resolvedEmail || isVerified;
 
-  useEffect(() => {
-    let intervalId: ReturnType<typeof setInterval> | undefined;
-    let redirectTimeoutId: ReturnType<typeof setTimeout> | undefined;
-    let stopped = false;
-
-    const checkVerification = async () => {
-      if (stopped) return;
-
-      try {
-        const { session } = await getSession();
-        if (!session) return;
-
-        const user = await getCurrentUser();
-        if (!user?.email_confirmed_at) return;
-
-        stopped = true;
-        if (intervalId !== undefined) clearInterval(intervalId);
-        setIsVerified(true);
-
-        redirectTimeoutId = setTimeout(() => {
-          navigate({ to: "/app/dashboard" });
-        }, 2000);
-      } catch {
-        // ignore polling errors and continue retrying
-      }
-    };
-
-    intervalId = setInterval(checkVerification, 5000);
-    void checkVerification();
-
-    return () => {
-      stopped = true;
-      if (intervalId !== undefined) clearInterval(intervalId);
-      if (redirectTimeoutId !== undefined) clearTimeout(redirectTimeoutId);
-    };
-  }, [navigate]);
-
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
       <div className="w-full max-w-2xl rounded-[2rem] border border-border bg-card p-10 shadow-2xl shadow-black/5">
@@ -177,6 +198,14 @@ function VerifyEmailPage() {
               Use another email
             </Button>
           </div>
+
+          {verifyError ? (
+            <Alert variant="destructive" className="w-full text-left">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Verification failed</AlertTitle>
+              <AlertDescription>{verifyError}</AlertDescription>
+            </Alert>
+          ) : null}
 
           {resendError ? (
             <Alert variant="destructive" className="w-full text-left">
