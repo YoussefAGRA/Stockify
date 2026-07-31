@@ -9,6 +9,7 @@ import {
   readRegisterFormDraft,
   saveRegisterFormDraft,
 } from "@/lib/register-draft";
+import { getVerificationToken, hashVerificationToken, clearVerificationToken } from "@/lib/verification-token";
 
 interface VerifyEmailSearch {
   email?: string;
@@ -18,6 +19,7 @@ interface VerifyEmailSearch {
 }
 
 const RESEND_COOLDOWN_SECONDS = 60;
+const MAX_POLLING_DURATION_MS = 15 * 60 * 1000; // 15 minutes
 
 export const Route = createFileRoute("/verify-email")({
   component: VerifyEmailPage,
@@ -42,15 +44,19 @@ function VerifyEmailPage() {
     confirmPassword,
   } = Route.useSearch();
   const [resolvedEmail, setResolvedEmail] = useState(emailFromSearch);
-  const [isVerified, setIsVerified] = useState(false);
+  const [emailConfirmed, setEmailConfirmed] = useState(false);
+  const [hasLocalSession, setHasLocalSession] = useState(false);
+  const [isExpired, setIsExpired] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [resendLoading, setResendLoading] = useState(false);
   const [resendSuccess, setResendSuccess] = useState<string | null>(null);
   const [resendError, setResendError] = useState<string | null>(null);
   const [cooldown, setCooldown] = useState(0);
 
-  // Guard: ensures redirect fires at most once regardless of how many events fire
-  const hasRedirected = useRef(false);
+  // Guards against double redirects
+  const hasRedirectedToDashboard = useRef(false);
+  const hasRedirectedToLogin = useRef(false);
+  const pollingInterval = useRef<NodeJS.Timeout | null>(null);
 
   // ── Persist draft form data ──────────────────────────────────────────────
   useEffect(() => {
@@ -74,66 +80,123 @@ function VerifyEmailPage() {
     return () => clearInterval(intervalId);
   }, [cooldown > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Helper: confirm and redirect ─────────────────────────────────────────
-  function triggerSuccessRedirect() {
-    if (hasRedirected.current) return;
-    hasRedirected.current = true;
-    setIsVerified(true);
+  // ── Helper: redirects ───────────────────────────────────────────────────
+  function triggerDashboardRedirect() {
+    if (hasRedirectedToDashboard.current) return;
+    hasRedirectedToDashboard.current = true;
+    setEmailConfirmed(true);
+    setHasLocalSession(true);
+    clearVerificationToken();
     setTimeout(() => {
       navigate({ to: "/app/dashboard" });
     }, 2000);
   }
 
-  // ── Main verification logic ──────────────────────────────────────────────
+  function triggerLoginRedirect() {
+    if (hasRedirectedToLogin.current) return;
+    hasRedirectedToLogin.current = true;
+    setEmailConfirmed(true);
+    setHasLocalSession(false);
+    clearVerificationToken();
+    setTimeout(() => {
+      navigate({ to: "/login", search: { email: resolvedEmail } });
+    }, 2500);
+  }
+
+  // ── RPC Verification logic (Cross-browser) ───────────────────────────────
+  async function checkServerStatus() {
+    if (emailConfirmed || isExpired) return;
+
+    const token = getVerificationToken();
+    if (!token) return;
+
+    try {
+      const hash = await hashVerificationToken(token);
+      const { data, error } = await supabase.rpc("check_email_confirmed_status", {
+        p_token_hash: hash,
+      });
+
+      if (error) {
+        console.error("RPC error checking status:", error);
+        return;
+      }
+
+      if (data?.expired) {
+        setIsExpired(true);
+        if (pollingInterval.current) clearInterval(pollingInterval.current);
+        return;
+      }
+
+      if (data?.confirmed) {
+        if (pollingInterval.current) clearInterval(pollingInterval.current);
+        // We know server says confirmed, now check local session
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (sessionData.session) {
+          triggerDashboardRedirect();
+        } else {
+          triggerLoginRedirect();
+        }
+      }
+    } catch (err) {
+      console.error("Error during checkServerStatus:", err);
+    }
+  }
+
+  // Handle "I have confirmed my email" button
+  function handleManualCheck() {
+    checkServerStatus();
+  }
+
+  // ── Main logic mount ─────────────────────────────────────────────────────
   useEffect(() => {
     let mounted = true;
+    const mountTime = Date.now();
 
-    /**
-     * Verify the current user server-side.
-     * Returns true if the email is confirmed, false otherwise.
-     */
-    async function checkConfirmed(): Promise<boolean> {
-      try {
-        const { data, error } = await supabase.auth.getUser();
-        if (error || !data.user) return false;
-
-        // Resolve the display email from server data if not in search params
-        if (mounted && !emailFromSearch && data.user.email) {
-          setResolvedEmail(data.user.email);
-        }
-
-        return Boolean(data.user.email_confirmed_at);
-      } catch {
-        return false;
-      }
-    }
-
-    // Initial check: handles page reload after confirmation or already-confirmed session
-    checkConfirmed().then((confirmed) => {
-      if (mounted && confirmed) triggerSuccessRedirect();
-    });
-
-    // Reactive listener: fires the moment Supabase exchanges the token from the email link
+    // 1. Setup same-browser auth listener
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
 
       if (event === "SIGNED_IN" && session?.user) {
-        // Confirm server-side — never trust localStorage alone
-        const confirmed = await checkConfirmed();
-        if (mounted && confirmed) triggerSuccessRedirect();
-      }
-
-      if (event === "SIGNED_OUT") {
-        hasRedirected.current = false;
-        setIsVerified(false);
+        if (session.user.email_confirmed_at) {
+          if (pollingInterval.current) clearInterval(pollingInterval.current);
+          triggerDashboardRedirect();
+        } else {
+          // Double check server if not locally updated yet
+          const { data: serverData } = await supabase.auth.getUser();
+          if (serverData.user?.email_confirmed_at) {
+            if (pollingInterval.current) clearInterval(pollingInterval.current);
+            triggerDashboardRedirect();
+          }
+        }
       }
     });
+
+    // 2. Setup cross-browser polling
+    const rawToken = getVerificationToken();
+    if (rawToken) {
+      // Immediate first check
+      checkServerStatus();
+
+      // Poll every 5s
+      pollingInterval.current = setInterval(() => {
+        if (!mounted) return;
+        
+        if (Date.now() - mountTime > MAX_POLLING_DURATION_MS) {
+          setIsExpired(true);
+          if (pollingInterval.current) clearInterval(pollingInterval.current);
+          return;
+        }
+
+        checkServerStatus();
+      }, 5000);
+    }
 
     return () => {
       mounted = false;
       subscription.unsubscribe();
+      if (pollingInterval.current) clearInterval(pollingInterval.current);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -148,15 +211,12 @@ function VerifyEmailPage() {
     };
 
     saveRegisterFormDraft(draft);
-
-    navigate({
-      to: "/register",
-    });
+    navigate({ to: "/register" });
   }
 
   // ── Resend verification email ─────────────────────────────────────────────
   async function handleResend() {
-    if (resendLoading || cooldown > 0 || !resolvedEmail || isVerified) return;
+    if (resendLoading || cooldown > 0 || !resolvedEmail || emailConfirmed) return;
 
     setResendLoading(true);
     setResendSuccess(null);
@@ -171,6 +231,9 @@ function VerifyEmailPage() {
 
       setResendSuccess("Verification email sent. Please check your inbox.");
       setCooldown(RESEND_COOLDOWN_SECONDS);
+      
+      // Reset expiration if they request a new email
+      setIsExpired(false);
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Unable to resend verification email.";
@@ -180,7 +243,7 @@ function VerifyEmailPage() {
     }
   }
 
-  const isResendDisabled = resendLoading || cooldown > 0 || !resolvedEmail || isVerified;
+  const isResendDisabled = resendLoading || cooldown > 0 || !resolvedEmail || emailConfirmed;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
@@ -194,7 +257,7 @@ function VerifyEmailPage() {
             <h1 className="text-4xl font-semibold tracking-tight text-foreground">Verify your email</h1>
             <p className="text-base text-muted-foreground">We've sent a verification email to:</p>
             <p className="break-words text-xl font-medium text-foreground">{resolvedEmail ?? "email@example.com"}</p>
-            <Button variant="link" className="h-auto p-0 text-sm" onClick={handleUseAnotherEmail}>
+            <Button variant="link" className="h-auto p-0 text-sm" onClick={handleUseAnotherEmail} disabled={emailConfirmed}>
               Use another email
             </Button>
           </div>
@@ -221,18 +284,30 @@ function VerifyEmailPage() {
             </Alert>
           ) : null}
 
-          <div className="space-y-2 rounded-3xl border border-border bg-muted/70 p-6 shadow-sm">
-            <p className="text-sm text-muted-foreground">Please check your inbox and click the verification link.</p>
-            <p className="text-sm text-muted-foreground">This page will automatically continue once your email has been verified.</p>
-          </div>
+          {!emailConfirmed && !isExpired && (
+            <div className="space-y-2 rounded-3xl border border-border bg-muted/70 p-6 shadow-sm">
+              <p className="text-sm text-muted-foreground">Please check your inbox and click the verification link.</p>
+              <p className="text-sm text-muted-foreground">This page will automatically continue once your email has been verified.</p>
+            </div>
+          )}
+
+          {isExpired && !emailConfirmed && (
+             <div className="space-y-2 rounded-3xl border border-border bg-orange-50/50 p-6 shadow-sm dark:bg-orange-950/20">
+               <AlertCircle className="h-6 w-6 text-orange-600 mx-auto mb-2" />
+               <p className="text-sm font-medium text-orange-700 dark:text-orange-400">Still waiting for confirmation?</p>
+               <p className="text-sm text-muted-foreground">Open the confirmation link or check your spam folder.</p>
+             </div>
+          )}
 
           <div className="flex items-center gap-3 rounded-3xl bg-background/80 px-6 py-5 shadow-sm ring-1 ring-border">
-            {isVerified ? (
+            {emailConfirmed ? (
               <>
                 <CheckCircle2 className="h-10 w-10 text-green-600" />
                 <div className="text-left">
-                  <p className="text-sm font-medium text-foreground">Email verified successfully</p>
-                  <p className="text-xs text-muted-foreground">Redirecting to your dashboard…</p>
+                  <p className="text-sm font-medium text-foreground">Email confirmed</p>
+                  <p className="text-xs text-muted-foreground">
+                    {hasLocalSession ? "Redirecting to your dashboard…" : "Sign in to continue on this browser."}
+                  </p>
                 </div>
               </>
             ) : (
@@ -247,6 +322,16 @@ function VerifyEmailPage() {
           </div>
 
           <div className="flex w-full flex-col items-center gap-3">
+            {!emailConfirmed && (
+              <Button
+                variant="outline"
+                className="w-full max-w-sm"
+                onClick={handleManualCheck}
+              >
+                I have confirmed my email
+              </Button>
+            )}
+
             <Button
               variant="secondary"
               className="w-full max-w-sm"
@@ -272,7 +357,7 @@ function VerifyEmailPage() {
             ) : null}
           </div>
 
-          <Button variant="outline" onClick={() => navigate({ to: "/login" })}>
+          <Button variant="outline" onClick={() => navigate({ to: "/login", search: { email: resolvedEmail } })}>
             Return to login
           </Button>
         </div>

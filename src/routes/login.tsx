@@ -6,16 +6,24 @@ import { Label } from "@/components/ui/label";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { signInWithEmail } from "@/lib/supabase/auth";
 
+interface LoginSearch {
+  email?: string;
+}
+
 export const Route = createFileRoute("/login")({
   component: LoginPage,
   head: () => ({
     meta: [{ title: "Login — Stockify" }],
   }),
+  validateSearch: (search: Record<string, unknown>): LoginSearch => ({
+    email: typeof search.email === "string" ? search.email : undefined,
+  }),
 });
 
 function LoginPage() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState("");
+  const search = Route.useSearch();
+  const [email, setEmail] = useState(search.email ?? "");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

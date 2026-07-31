@@ -10,6 +10,12 @@ import {
   saveRegisterFormDraft,
   clearRegisterFormDraft,
 } from "@/lib/register-draft";
+import { supabase } from "@/lib/supabase/client";
+import {
+  generateVerificationToken,
+  hashVerificationToken,
+  saveVerificationToken,
+} from "@/lib/verification-token";
 
 export const Route = createFileRoute("/register")({
   component: RegisterPage,
@@ -48,7 +54,29 @@ function RegisterPage() {
 
     try {
       saveRegisterFormDraft({ fullName, password, confirmPassword });
-      await signUp(email, password);
+      const data = await signUp(email, password);
+      
+      // Cross-browser verification tracking
+      if (data.user?.id) {
+        try {
+          const rawToken = generateVerificationToken();
+          if (rawToken) {
+            const tokenHash = await hashVerificationToken(rawToken);
+            const { error: rpcError } = await supabase.rpc("create_email_verification", {
+              p_user_id: data.user.id,
+              p_token_hash: tokenHash,
+            });
+            
+            if (!rpcError) {
+              saveVerificationToken(rawToken);
+            }
+          }
+        } catch (trackingErr) {
+          // Ignore tracking errors to not block the successful signup
+          console.error("Failed to setup cross-browser verification tracking", trackingErr);
+        }
+      }
+
       setSuccess("Account created successfully. Please verify your email to continue.");
       navigate({ to: "/verify-email", search: { email } });
     } catch (err) {
