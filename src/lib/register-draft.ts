@@ -1,7 +1,5 @@
 export interface RegisterFormDraft {
   fullName?: string;
-  password?: string;
-  confirmPassword?: string;
 }
 
 const REGISTER_FORM_DRAFT_KEY = "stockify:register-form-draft";
@@ -21,9 +19,6 @@ export function readRegisterFormDraft(): RegisterFormDraft {
 
     return {
       fullName: typeof parsed.fullName === "string" ? parsed.fullName : undefined,
-      password: typeof parsed.password === "string" ? parsed.password : undefined,
-      confirmPassword:
-        typeof parsed.confirmPassword === "string" ? parsed.confirmPassword : undefined,
     };
   } catch {
     return {};

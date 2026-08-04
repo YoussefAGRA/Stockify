@@ -1,0 +1,125 @@
+{
+  "hero": {
+    "badge": "Inventory management for growing teams",
+    "title1": "Take control of your inventory.",
+    "title2": "Reduce stockouts. Make better decisions.",
+    "description": "Track inventory, manage suppliers, automate reorders and understand your business from one intelligent workspace.",
+    "startTrial": "Start free trial",
+    "viewDemo": "View demo",
+    "noCreditCard": "No credit card required",
+    "setupMinutes": "Setup in minutes",
+    "cancelAnytime": "Cancel anytime"
+  },
+  "benefits": {
+    "realTime": { "title": "Real-time visibility", "description": "Know exactly what's in stock across all your locations." },
+    "multiLocation": { "title": "Multi-location management", "description": "Track transfers and stock levels per warehouse." },
+    "alerts": { "title": "Automated reorder alerts", "description": "Never run out of your best-selling items again." },
+    "roles": { "title": "Role-based access", "description": "Control exactly who can view or edit your data." }
+  },
+  "problems": {
+    "title": "Inventory management should not be complicated",
+    "spread": { "problem": "stock information spread across different tools", "solution": "A single, centralized workspace for all your inventory data." },
+    "stockouts": { "problem": "unexpected stockouts", "solution": "Smart algorithms predict and alert you before you run out." },
+    "slow": { "problem": "slow purchasing decisions", "solution": "Automated purchase orders based on real-time consumption." },
+    "visibility": { "problem": "limited visibility across locations", "solution": "Global and per-location views updated instantly." }
+  },
+  "features": {
+    "title": "Everything you need to scale",
+    "tracking": { "title": "Inventory tracking", "description": "Monitor stock levels across every location as changes happen." },
+    "suppliers": { "title": "Supplier management", "description": "Organize contacts, lead times, and purchase history." },
+    "purchaseOrders": { "title": "Purchase orders", "description": "Create, send, and track POs seamlessly." },
+    "multiLocation": { "title": "Multi-location stock", "description": "Manage multiple warehouses or retail stores." },
+    "analytics": { "title": "Analytics and reports", "description": "Turn movement data into insights with trend charts." },
+    "team": { "title": "Team roles and permissions", "description": "Control who can view, edit, or approve workflows." }
+  },
+  "showcase": {
+    "dashboard": { "title": "Dashboard", "description": "Get a bird's-eye view of your entire business. Track pending orders and alerts." },
+    "catalog": { "title": "Catalog", "description": "Manage thousands of SKUs easily with powerful search and barcode support." },
+    "suppliers": { "title": "Suppliers", "description": "Keep all your vendor information in one place. Track lead times and performance." },
+    "purchaseOrders": { "title": "Purchase orders", "description": "Automate your purchasing workflow. Generate POs in one click." },
+    "analytics": { "title": "Analytics", "description": "Turn raw data into actionable insights. Forecast demand and identify trends." }
+  },
+  "useCases": {
+    "retail": { "title": "Retail stores", "description": "Sync your physical shelves with your digital records instantly." },
+    "warehouses": { "title": "Warehouses", "description": "Optimize picking routes and track bin locations with precision." },
+    "manufacturers": { "title": "Small manufacturers", "description": "Keep track of raw materials and finished goods in one place." },
+    "ecommerce": { "title": "E-commerce teams", "description": "Prevent overselling and automate fulfillment across channels." },
+    "distributors": { "title": "Distributors", "description": "Manage complex supplier relationships and bulk purchasing." }
+  },
+  "howItWorks": {
+    "title": "Built for speed",
+    "step1": { "title": "Create your workspace", "description": "Sign up and configure your initial settings." },
+    "step2": { "title": "Add products and locations", "description": "Import your existing catalog or add items manually." },
+    "step3": { "title": "Invite your team", "description": "Assign roles and permissions to keep everyone aligned." },
+    "step4": { "title": "Track and optimize inventory", "description": "Let our system generate insights and automate reorders." }
+  },
+  "pricing": {
+    "title": "Simple, transparent pricing",
+    "plansInPreparation": "Plans in preparation",
+    "starter": {
+      "name": "Starter",
+      "description": "For small teams just getting started.",
+      "f1": "Limited products",
+      "f2": "One location",
+      "f3": "Basic inventory tracking",
+      "f4": "Basic reports"
+    },
+    "growth": {
+      "name": "Growth",
+      "description": "For scaling businesses with complex needs.",
+      "mostPopular": "Most popular",
+      "f1": "More products",
+      "f2": "Multiple locations",
+      "f3": "Suppliers",
+      "f4": "Purchase orders",
+      "f5": "Advanced reports",
+      "f6": "Team roles"
+    },
+    "business": {
+      "name": "Business",
+      "description": "For large operations needing full control.",
+      "f1": "Larger limits",
+      "f2": "Advanced permissions",
+      "f3": "Priority support",
+      "f4": "Custom onboarding",
+      "f5": "Advanced analytics"
+    }
+  },
+  "faq": {
+    "title": "Frequently asked questions",
+    "q1": { "q": "Is there a free trial?", "a": "Yes, you can try Stockify for free to explore all features and ensure it meets your inventory needs. No commitment required." },
+    "q2": { "q": "Do I need a credit card?", "a": "No, a credit card is not required to start your free trial. You only need to provide payment information if you decide to subscribe after the trial." },
+    "q3": { "q": "Can I manage multiple locations?", "a": "Absolutely. Our Growth and Business plans allow you to track inventory across multiple warehouses, retail stores, or distribution centers from a single account." },
+    "q4": { "q": "Can I invite my team?", "a": "Yes! You can invite your team members and assign them specific roles and permissions to control exactly what they can view or edit." },
+    "q5": { "q": "Can I import products from Excel?", "a": "Yes, Stockify includes a powerful CSV/Excel import tool that allows you to bulk upload your existing catalog, inventory levels, and supplier data in minutes." },
+    "q6": { "q": "Is my data secure?", "a": "We take security seriously. Your data is encrypted at rest and in transit, and we use enterprise-grade infrastructure to ensure your inventory information is always safe and available." },
+    "q7": { "q": "Can I cancel anytime?", "a": "Yes, there are no long-term lock-ins. You can cancel your subscription at any time, and you will not be billed for subsequent months." },
+    "q8": { "q": "Is Stockify available in multiple languages?", "a": "Stockify is currently rolling out comprehensive multi-language support. You will soon be able to switch between multiple languages from your account settings." }
+  },
+  "finalCta": {
+    "title": "Ready to take control of your inventory?",
+    "description": "Start building a clearer, faster and more reliable inventory workflow."
+  },
+  "footer": {
+    "product": "Product",
+    "features": "Features",
+    "demo": "Demo",
+    "pricing": "Pricing",
+    "roadmap": "Roadmap",
+    "solutions": "Solutions",
+    "retail": "Retail",
+    "warehouses": "Warehouses",
+    "ecommerce": "E-commerce",
+    "manufacturing": "Manufacturing",
+    "resources": "Resources",
+    "documentation": "Documentation",
+    "helpCenter": "Help center",
+    "contact": "Contact",
+    "status": "Status",
+    "company": "Company",
+    "about": "About",
+    "careers": "Careers",
+    "security": "Security",
+    "legal": "Legal"
+  }
+}
