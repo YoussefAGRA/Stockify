@@ -34,8 +34,8 @@ function RegisterPage() {
   const [draft] = useState(() => readRegisterFormDraft());
   const [fullName, setFullName] = useState(draft.fullName ?? "");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState(draft.password ?? "");
-  const [confirmPassword, setConfirmPassword] = useState(draft.confirmPassword ?? "");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [loading, setLoading] = useState(false);

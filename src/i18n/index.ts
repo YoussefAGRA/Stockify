@@ -59,7 +59,9 @@ export function detectLanguageFromClient(): SupportedLanguage {
   try {
     const lsLang = localStorage.getItem(COOKIE_NAME);
     if (lsLang && ['en', 'fr', 'ar'].includes(lsLang)) return lsLang as SupportedLanguage;
-  } catch(e) {}
+  } catch(e) {
+    // Ignore error
+  }
   
   const browserLang = navigator.language.split('-')[0];
   if (['en', 'fr', 'ar'].includes(browserLang)) return browserLang as SupportedLanguage;

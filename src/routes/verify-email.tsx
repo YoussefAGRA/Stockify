@@ -341,8 +341,8 @@ function VerifyEmailPage() {
             <div className="space-y-2">
               <h2 className="text-3xl font-semibold tracking-tight text-foreground">{t("verify.title")}</h2>
               <p className="text-muted-foreground text-sm leading-relaxed">
-                <Trans i18nKey="verify.description" ns="auth" values={{ email: maskedEmail }}>
-                  We've sent a verification link to <strong className="font-medium text-foreground">{{ email: maskedEmail }}</strong>.
+                <Trans i18nKey="verify.description" ns="auth">
+                  We've sent a verification link to <strong className="font-medium text-foreground">{maskedEmail}</strong>.
                 </Trans>
               </p>
               <p className="text-xs text-muted-foreground mt-2">

@@ -3,7 +3,7 @@ import { footerNavigation } from "@/data/landing";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "@/components/shared/LanguageSelector";
 
-function FooterLink({ item }: { item: { id: string; name: string; href: string; disabled: boolean } }) {
+function FooterLink({ item }: { item: { id: string; href: string; disabled: boolean } }) {
   const { t } = useTranslation("marketing");
   if (item.disabled) {
     return (

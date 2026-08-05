@@ -36,7 +36,8 @@ export function RoleProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    if (!user?.id) {
+    const userId = user?.id;
+    if (!userId) {
       setRole("requestor");
       setLoading(false);
       return;
@@ -50,7 +51,7 @@ export function RoleProvider({ children }: { children: ReactNode }) {
         const userRoles = await getAllUserRoles();
         if (!isMounted) return;
 
-        const matchedRole = userRoles.find((entry) => entry.userId === user.id)?.role ?? "requestor";
+        const matchedRole = userRoles.find((entry) => entry.userId === userId)?.role ?? "requestor";
         setRole(matchedRole);
       } catch (error) {
         // eslint-disable-next-line no-console

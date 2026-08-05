@@ -88,6 +88,10 @@ export function useItemById(id: string): QueryResult<Item | undefined> {
     };
 
     load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);

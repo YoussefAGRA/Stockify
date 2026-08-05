@@ -40,7 +40,7 @@ export function Pricing() {
               <p className="mt-2 text-sm text-muted-foreground line-clamp-2 min-h-[40px]">{t(`pricing.tiers.${tier.id}.description`)}</p>
               
               <div className="mt-6 flex items-baseline gap-2">
-                <span className="text-2xl font-semibold tracking-tight text-foreground/80">{tier.id === "business" ? t("pricing.tiers.business.price") : tier.price}</span>
+                <span className="text-2xl font-semibold tracking-tight text-foreground/80">{tier.id === "business" ? t("pricing.tiers.business.price") : t(`pricing.tiers.${tier.id}.price`)}</span>
               </div>
               
               <Link
@@ -56,7 +56,7 @@ export function Pricing() {
               </Link>
               
               <ul className="mt-8 space-y-4 text-sm text-muted-foreground flex-1">
-                {tier.features.map((feature, idx) => (
+                {Array.from({ length: tier.featuresCount }).map((_, idx) => (
                   <li key={idx} className="flex gap-3">
                     <Check className="h-5 w-5 text-primary shrink-0" />
                     <span className="text-foreground">{t(`pricing.tiers.${tier.id}.features.${idx}`)}</span>
