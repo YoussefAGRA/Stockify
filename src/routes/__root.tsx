@@ -4,10 +4,17 @@ import { AuthProvider } from "@/contexts/AuthContext";
 import { RoleProvider } from "@/contexts/RoleContext";
 import { Toaster } from "@/components/ui/sonner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
+import { getLanguageServerFn } from "@/i18n/server";
+import { I18nextProvider } from "react-i18next";
+import i18n from "@/i18n";
 
 import appCss from "../styles.css?url";
 
 export const Route = createRootRoute({
+  beforeLoad: async () => {
+    const lang = await getLanguageServerFn();
+    return { lang };
+  },
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -37,8 +44,11 @@ export const Route = createRootRoute({
 });
 
 function RootShell({ children }: { children: React.ReactNode }) {
+  const { lang } = Route.useRouteContext();
+  const dir = lang === "ar" ? "rtl" : "ltr";
+  
   return (
-    <html lang="en">
+    <html lang={lang} dir={dir}>
       <head>
         <HeadContent />
       </head>
@@ -51,16 +61,25 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  const { lang } = Route.useRouteContext();
+  
+  // Ensure i18n matches the server-determined language to prevent hydration mismatch
+  if (i18n.language !== lang) {
+    i18n.changeLanguage(lang);
+  }
+
   return (
-    <AuthProvider>
-      <DemoProvider>
-        <RoleProvider>
-          <ErrorBoundary>
-            <Outlet />
-          </ErrorBoundary>
-          <Toaster position="bottom-right" richColors />
-        </RoleProvider>
-      </DemoProvider>
-    </AuthProvider>
+    <I18nextProvider i18n={i18n}>
+      <AuthProvider>
+        <DemoProvider>
+          <RoleProvider>
+            <ErrorBoundary>
+              <Outlet />
+            </ErrorBoundary>
+            <Toaster position="bottom-right" richColors />
+          </RoleProvider>
+        </DemoProvider>
+      </AuthProvider>
+    </I18nextProvider>
   );
 }

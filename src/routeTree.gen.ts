@@ -10,8 +10,6 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
-import { Route as TestSupabaseRouteImport } from './routes/test-supabase'
-import { Route as TestSeedRouteImport } from './routes/test-seed'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AppRouteImport } from './routes/app'
@@ -32,16 +30,6 @@ import { Route as AppAiInsightsRouteImport } from './routes/app.ai-insights'
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
   id: '/verify-email',
   path: '/verify-email',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TestSupabaseRoute = TestSupabaseRouteImport.update({
-  id: '/test-supabase',
-  path: '/test-supabase',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const TestSeedRoute = TestSeedRouteImport.update({
-  id: '/test-seed',
-  path: '/test-seed',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -130,8 +118,6 @@ export interface FileRoutesByFullPath {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/test-seed': typeof TestSeedRoute
-  '/test-supabase': typeof TestSupabaseRoute
   '/verify-email': typeof VerifyEmailRoute
   '/app/ai-insights': typeof AppAiInsightsRoute
   '/app/analytics': typeof AppAnalyticsRoute
@@ -150,8 +136,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/test-seed': typeof TestSeedRoute
-  '/test-supabase': typeof TestSupabaseRoute
   '/verify-email': typeof VerifyEmailRoute
   '/app/ai-insights': typeof AppAiInsightsRoute
   '/app/analytics': typeof AppAnalyticsRoute
@@ -172,8 +156,6 @@ export interface FileRoutesById {
   '/app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
-  '/test-seed': typeof TestSeedRoute
-  '/test-supabase': typeof TestSupabaseRoute
   '/verify-email': typeof VerifyEmailRoute
   '/app/ai-insights': typeof AppAiInsightsRoute
   '/app/analytics': typeof AppAnalyticsRoute
@@ -195,8 +177,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/register'
-    | '/test-seed'
-    | '/test-supabase'
     | '/verify-email'
     | '/app/ai-insights'
     | '/app/analytics'
@@ -215,8 +195,6 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/register'
-    | '/test-seed'
-    | '/test-supabase'
     | '/verify-email'
     | '/app/ai-insights'
     | '/app/analytics'
@@ -236,8 +214,6 @@ export interface FileRouteTypes {
     | '/app'
     | '/login'
     | '/register'
-    | '/test-seed'
-    | '/test-supabase'
     | '/verify-email'
     | '/app/ai-insights'
     | '/app/analytics'
@@ -258,8 +234,6 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
-  TestSeedRoute: typeof TestSeedRoute
-  TestSupabaseRoute: typeof TestSupabaseRoute
   VerifyEmailRoute: typeof VerifyEmailRoute
 }
 
@@ -270,20 +244,6 @@ declare module '@tanstack/react-router' {
       path: '/verify-email'
       fullPath: '/verify-email'
       preLoaderRoute: typeof VerifyEmailRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/test-supabase': {
-      id: '/test-supabase'
-      path: '/test-supabase'
-      fullPath: '/test-supabase'
-      preLoaderRoute: typeof TestSupabaseRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/test-seed': {
-      id: '/test-seed'
-      path: '/test-seed'
-      fullPath: '/test-seed'
-      preLoaderRoute: typeof TestSeedRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -438,8 +398,6 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
-  TestSeedRoute: TestSeedRoute,
-  TestSupabaseRoute: TestSupabaseRoute,
   VerifyEmailRoute: VerifyEmailRoute,
 }
 export const routeTree = rootRouteImport

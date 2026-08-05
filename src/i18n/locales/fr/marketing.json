@@ -1,0 +1,125 @@
+{
+  "hero": {
+    "badge": "La gestion de stock pour les équipes en croissance",
+    "title1": "Prenez le contrôle de vos stocks.",
+    "title2": "Réduisez les ruptures. Prenez de meilleures décisions.",
+    "description": "Suivez vos stocks, gérez vos fournisseurs, automatisez vos réapprovisionnements et comprenez votre activité depuis un espace de travail intelligent unique.",
+    "startTrial": "Démarrer l'essai gratuit",
+    "viewDemo": "Voir la démo",
+    "noCreditCard": "Aucune carte bancaire requise",
+    "setupMinutes": "Configuration en quelques minutes",
+    "cancelAnytime": "Annulation à tout moment"
+  },
+  "benefits": {
+    "realTime": { "title": "Visibilité en temps réel", "description": "Sachez exactement ce qui est en stock sur tous vos sites." },
+    "multiLocation": { "title": "Gestion multi-sites", "description": "Suivez les transferts et les niveaux de stock par entrepôt." },
+    "alerts": { "title": "Alertes automatisées", "description": "Ne soyez plus jamais en rupture sur vos articles les plus vendus." },
+    "roles": { "title": "Accès basé sur les rôles", "description": "Contrôlez précisément qui peut voir ou modifier vos données." }
+  },
+  "problems": {
+    "title": "La gestion de stock ne devrait pas être compliquée",
+    "spread": { "problem": "données de stock dispersées sur plusieurs outils", "solution": "Un espace de travail unique et centralisé pour toutes vos données d'inventaire." },
+    "stockouts": { "problem": "ruptures de stock imprévues", "solution": "Des algorithmes intelligents qui prédisent et vous alertent avant la rupture." },
+    "slow": { "problem": "décisions d'achat trop lentes", "solution": "Bons de commande automatisés basés sur la consommation en temps réel." },
+    "visibility": { "problem": "visibilité limitée sur vos différents sites", "solution": "Des vues globales et par site mises à jour instantanément." }
+  },
+  "features": {
+    "title": "Tout ce dont vous avez besoin pour grandir",
+    "tracking": { "title": "Suivi des stocks", "description": "Surveillez les niveaux de stock sur chaque site dès qu'un changement survient." },
+    "suppliers": { "title": "Gestion des fournisseurs", "description": "Organisez vos contacts, délais de livraison et historiques d'achats." },
+    "purchaseOrders": { "title": "Bons de commande", "description": "Créez, envoyez et suivez vos bons de commande de manière fluide." },
+    "multiLocation": { "title": "Stock multi-sites", "description": "Gérez plusieurs entrepôts ou boutiques physiques de manière centralisée." },
+    "analytics": { "title": "Analyses et rapports", "description": "Transformez vos données de mouvement en informations clés grâce aux graphiques de tendances." },
+    "team": { "title": "Équipes et permissions", "description": "Contrôlez qui peut voir, modifier ou approuver les flux de travail." }
+  },
+  "showcase": {
+    "dashboard": { "title": "Tableau de bord", "description": "Obtenez une vue globale de votre activité. Suivez les commandes en attente et les alertes." },
+    "catalog": { "title": "Catalogue", "description": "Gérez facilement des milliers de références avec une recherche puissante et un support code-barres." },
+    "suppliers": { "title": "Fournisseurs", "description": "Conservez toutes les informations de vos fournisseurs au même endroit. Suivez les délais et performances." },
+    "purchaseOrders": { "title": "Bons de commande", "description": "Automatisez votre processus d'achat. Générez des bons de commande en un clic." },
+    "analytics": { "title": "Analyses", "description": "Transformez vos données brutes en informations exploitables. Prévoyez la demande et identifiez les tendances." }
+  },
+  "useCases": {
+    "retail": { "title": "Commerces", "description": "Synchronisez instantanément vos rayons physiques avec vos enregistrements numériques." },
+    "warehouses": { "title": "Entrepôts", "description": "Optimisez les itinéraires de préparation et suivez précisément les emplacements de stockage." },
+    "manufacturers": { "title": "Petits fabricants", "description": "Gardez une trace des matières premières et des produits finis au même endroit." },
+    "ecommerce": { "title": "Équipes e-commerce", "description": "Évitez de vendre hors stock et automatisez l'exécution des commandes sur tous les canaux." },
+    "distributors": { "title": "Distributeurs", "description": "Gérez des relations fournisseurs complexes et vos achats en gros." }
+  },
+  "howItWorks": {
+    "title": "Conçu pour la rapidité",
+    "step1": { "title": "Créez votre espace", "description": "Inscrivez-vous et configurez vos paramètres initiaux." },
+    "step2": { "title": "Ajoutez vos produits", "description": "Importez votre catalogue existant ou ajoutez des articles manuellement." },
+    "step3": { "title": "Invitez votre équipe", "description": "Attribuez des rôles et des permissions pour aligner tout le monde." },
+    "step4": { "title": "Suivez et optimisez", "description": "Laissez notre système générer des analyses et automatiser les réapprovisionnements." }
+  },
+  "pricing": {
+    "title": "Une tarification simple et transparente",
+    "plansInPreparation": "Plans en préparation",
+    "starter": {
+      "name": "Starter",
+      "description": "Pour les petites équipes qui débutent.",
+      "f1": "Produits limités",
+      "f2": "Un seul site",
+      "f3": "Suivi d'inventaire de base",
+      "f4": "Rapports de base"
+    },
+    "growth": {
+      "name": "Croissance",
+      "description": "Pour les entreprises en croissance avec des besoins complexes.",
+      "mostPopular": "Le plus populaire",
+      "f1": "Plus de produits",
+      "f2": "Multi-sites",
+      "f3": "Fournisseurs",
+      "f4": "Bons de commande",
+      "f5": "Rapports avancés",
+      "f6": "Rôles d'équipe"
+    },
+    "business": {
+      "name": "Business",
+      "description": "Pour les grandes opérations nécessitant un contrôle total.",
+      "f1": "Limites supérieures",
+      "f2": "Permissions avancées",
+      "f3": "Support prioritaire",
+      "f4": "Onboarding sur mesure",
+      "f5": "Analyses avancées"
+    }
+  },
+  "faq": {
+    "title": "Questions fréquentes",
+    "q1": { "q": "Y a-t-il un essai gratuit ?", "a": "Oui, vous pouvez essayer Stockify gratuitement pour explorer toutes les fonctionnalités et vous assurer qu'il répond à vos besoins. Aucun engagement n'est requis." },
+    "q2": { "q": "Ai-je besoin d'une carte bancaire ?", "a": "Non, aucune carte bancaire n'est requise pour démarrer votre essai gratuit. Vous ne fournirez des informations de paiement que si vous décidez de vous abonner après l'essai." },
+    "q3": { "q": "Puis-je gérer plusieurs sites ?", "a": "Absolument. Nos forfaits Croissance et Business vous permettent de suivre les stocks dans plusieurs entrepôts ou boutiques depuis un compte unique." },
+    "q4": { "q": "Puis-je inviter mon équipe ?", "a": "Oui ! Vous pouvez inviter les membres de votre équipe et leur assigner des rôles et permissions spécifiques pour contrôler exactement ce qu'ils peuvent voir ou modifier." },
+    "q5": { "q": "Puis-je importer des produits depuis Excel ?", "a": "Oui, Stockify inclut un outil d'importation CSV/Excel puissant qui vous permet de charger en masse votre catalogue existant, vos niveaux de stock et vos données fournisseurs en quelques minutes." },
+    "q6": { "q": "Mes données sont-elles sécurisées ?", "a": "Nous prenons la sécurité très au sérieux. Vos données sont chiffrées au repos et en transit, et nous utilisons une infrastructure de niveau entreprise pour garantir que vos informations d'inventaire soient toujours en sécurité et disponibles." },
+    "q7": { "q": "Puis-je annuler à tout moment ?", "a": "Oui, il n'y a pas d'engagement à long terme. Vous pouvez annuler votre abonnement à tout moment et vous ne serez pas facturé pour les mois suivants." },
+    "q8": { "q": "Stockify est-il disponible dans d'autres langues ?", "a": "Stockify déploie actuellement un support multilingue complet. Vous pourrez bientôt basculer entre plusieurs langues depuis les paramètres de votre compte." }
+  },
+  "finalCta": {
+    "title": "Prêt à prendre le contrôle de vos stocks ?",
+    "description": "Commencez à construire un flux de gestion des stocks plus clair, plus rapide et plus fiable."
+  },
+  "footer": {
+    "product": "Produit",
+    "features": "Fonctionnalités",
+    "demo": "Démo",
+    "pricing": "Tarifs",
+    "roadmap": "Feuille de route",
+    "solutions": "Solutions",
+    "retail": "Commerces",
+    "warehouses": "Entrepôts",
+    "ecommerce": "E-commerce",
+    "manufacturing": "Fabricants",
+    "resources": "Ressources",
+    "documentation": "Documentation",
+    "helpCenter": "Centre d'aide",
+    "contact": "Contact",
+    "status": "Statut",
+    "company": "Entreprise",
+    "about": "À propos",
+    "careers": "Carrières",
+    "security": "Sécurité",
+    "legal": "Légal"
+  }
+}

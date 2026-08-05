@@ -201,7 +201,11 @@ export function CatalogTable({
                       checked={selected.has(item.id)}
                       onCheckedChange={(v) => {
                         const next = new Set(selected);
-                        v ? next.add(item.id) : next.delete(item.id);
+                        if (v) {
+                          next.add(item.id);
+                        } else {
+                          next.delete(item.id);
+                        }
                         onSelectedChange(next);
                       }}
                     />

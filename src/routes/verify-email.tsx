@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Mail, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
+import { Mail, Loader2, CheckCircle2, AlertCircle, Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { supabase } from "@/lib/supabase/client";
@@ -10,12 +10,12 @@ import {
   saveRegisterFormDraft,
 } from "@/lib/register-draft";
 import { getVerificationToken, hashVerificationToken, clearVerificationToken } from "@/lib/verification-token";
+import { useTranslation, Trans } from "react-i18next";
+import { LanguageSelector } from "@/components/shared/LanguageSelector";
 
 interface VerifyEmailSearch {
   email?: string;
   fullName?: string;
-  password?: string;
-  confirmPassword?: string;
 }
 
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -29,19 +29,23 @@ export const Route = createFileRoute("/verify-email")({
   validateSearch: (search: Record<string, unknown>): VerifyEmailSearch => ({
     email: typeof search.email === "string" ? search.email : undefined,
     fullName: typeof search.fullName === "string" ? search.fullName : undefined,
-    password: typeof search.password === "string" ? search.password : undefined,
-    confirmPassword:
-      typeof search.confirmPassword === "string" ? search.confirmPassword : undefined,
   }),
 });
 
+function maskEmail(email: string | undefined): string {
+  if (!email) return "your email";
+  const [localPart, domain] = email.split("@");
+  if (!domain) return email;
+  if (localPart.length <= 2) return `${localPart[0]}***@${domain}`;
+  return `${localPart[0]}${localPart[1]}***@${domain}`;
+}
+
 function VerifyEmailPage() {
+  const { t } = useTranslation("auth");
   const navigate = useNavigate();
   const {
     email: emailFromSearch,
     fullName,
-    password,
-    confirmPassword,
   } = Route.useSearch();
   const [resolvedEmail, setResolvedEmail] = useState(emailFromSearch);
   const [emailConfirmed, setEmailConfirmed] = useState(false);
@@ -60,14 +64,14 @@ function VerifyEmailPage() {
 
   // ── Persist draft form data ──────────────────────────────────────────────
   useEffect(() => {
-    const draft: RegisterFormDraft = { fullName, password, confirmPassword };
-    if (!draft.fullName && !draft.password && !draft.confirmPassword) return;
+    const draft: RegisterFormDraft = { fullName };
+    if (!draft.fullName) return;
 
     saveRegisterFormDraft({
       ...readRegisterFormDraft(),
       ...draft,
     });
-  }, [fullName, password, confirmPassword]);
+  }, [fullName]);
 
   // ── Resend cooldown timer ────────────────────────────────────────────────
   useEffect(() => {
@@ -206,8 +210,6 @@ function VerifyEmailPage() {
     const storedDraft = readRegisterFormDraft();
     const draft: RegisterFormDraft = {
       fullName: fullName ?? storedDraft.fullName,
-      password: password ?? storedDraft.password,
-      confirmPassword: confirmPassword ?? storedDraft.confirmPassword,
     };
 
     saveRegisterFormDraft(draft);
@@ -229,138 +231,171 @@ function VerifyEmailPage() {
       });
       if (error) throw error;
 
-      setResendSuccess("Verification email sent. Please check your inbox.");
+      setResendSuccess(t("verify.resendSuccess"));
       setCooldown(RESEND_COOLDOWN_SECONDS);
       
       // Reset expiration if they request a new email
       setIsExpired(false);
     } catch (err) {
       const message =
-        err instanceof Error ? err.message : "Unable to resend verification email.";
+        err instanceof Error ? err.message : t("verify.resendErrorTitle");
       setResendError(message);
     } finally {
       setResendLoading(false);
     }
   }
 
+  const handleOpenEmailApp = () => {
+    window.location.href = "mailto:";
+  };
+
   const isResendDisabled = resendLoading || cooldown > 0 || !resolvedEmail || emailConfirmed;
+  const maskedEmail = maskEmail(resolvedEmail);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16">
-      <div className="w-full max-w-2xl rounded-[2rem] border border-border bg-card p-10 shadow-2xl shadow-black/5">
-        <div className="flex flex-col items-center gap-8 text-center">
-          <div className="rounded-3xl bg-primary/5 p-7 text-primary shadow-inner shadow-primary/10 transition-all duration-300 hover:scale-[1.01]">
-            <Mail className="h-20 w-20" />
-          </div>
+    <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16 relative overflow-hidden">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-background to-background pointer-events-none" />
+      
+      <div className="absolute top-4 end-4 z-50">
+        <LanguageSelector />
+      </div>
 
-          <div className="space-y-3">
-            <h1 className="text-4xl font-semibold tracking-tight text-foreground">Verify your email</h1>
-            <p className="text-base text-muted-foreground">We've sent a verification email to:</p>
-            <p className="break-words text-xl font-medium text-foreground">{resolvedEmail ?? "email@example.com"}</p>
-            <Button variant="link" className="h-auto p-0 text-sm" onClick={handleUseAnotherEmail} disabled={emailConfirmed}>
-              Use another email
-            </Button>
-          </div>
-
-          {verifyError ? (
-            <Alert variant="destructive" className="w-full text-left">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Verification failed</AlertTitle>
-              <AlertDescription>{verifyError}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          {resendError ? (
-            <Alert variant="destructive" className="w-full text-left">
-              <AlertTitle>Unable to resend email</AlertTitle>
-              <AlertDescription>{resendError}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          {resendSuccess ? (
-            <Alert className="w-full border-green-500/50 text-green-700 text-left dark:text-green-400">
-              <AlertTitle>Email sent</AlertTitle>
-              <AlertDescription>{resendSuccess}</AlertDescription>
-            </Alert>
-          ) : null}
-
-          {!emailConfirmed && !isExpired && (
-            <div className="space-y-2 rounded-3xl border border-border bg-muted/70 p-6 shadow-sm">
-              <p className="text-sm text-muted-foreground">Please check your inbox and click the verification link.</p>
-              <p className="text-sm text-muted-foreground">This page will automatically continue once your email has been verified.</p>
+      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-8 sm:p-10 shadow-2xl relative z-10">
+        
+        {emailConfirmed ? (
+          <div className="text-center space-y-6 animate-in fade-in duration-500">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-stock-healthy/10 text-stock-healthy">
+              <CheckCircle2 className="h-10 w-10" />
             </div>
-          )}
-
-          {isExpired && !emailConfirmed && (
-             <div className="space-y-2 rounded-3xl border border-border bg-orange-50/50 p-6 shadow-sm dark:bg-orange-950/20">
-               <AlertCircle className="h-6 w-6 text-orange-600 mx-auto mb-2" />
-               <p className="text-sm font-medium text-orange-700 dark:text-orange-400">Still waiting for confirmation?</p>
-               <p className="text-sm text-muted-foreground">Open the confirmation link or check your spam folder.</p>
-             </div>
-          )}
-
-          <div className="flex items-center gap-3 rounded-3xl bg-background/80 px-6 py-5 shadow-sm ring-1 ring-border">
-            {emailConfirmed ? (
-              <>
-                <CheckCircle2 className="h-10 w-10 text-green-600" />
-                <div className="text-left">
-                  <p className="text-sm font-medium text-foreground">Email confirmed</p>
-                  <p className="text-xs text-muted-foreground">
-                    {hasLocalSession ? "Redirecting to your dashboard…" : "Sign in to continue on this browser."}
-                  </p>
-                </div>
-              </>
-            ) : (
-              <>
-                <Loader2 className="h-10 w-10 animate-spin text-primary" />
-                <div className="text-left">
-                  <p className="text-sm font-medium text-foreground">Waiting for email verification</p>
-                  <p className="text-xs text-muted-foreground">You can leave this page open while we verify your account.</p>
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="flex w-full flex-col items-center gap-3">
-            {!emailConfirmed && (
-              <Button
-                variant="outline"
-                className="w-full max-w-sm"
-                onClick={handleManualCheck}
-              >
-                I have confirmed my email
-              </Button>
-            )}
-
-            <Button
-              variant="secondary"
-              className="w-full max-w-sm"
-              onClick={handleResend}
-              disabled={isResendDisabled}
-            >
-              {resendLoading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Sending…
-                </>
-              ) : cooldown > 0 ? (
-                `Resend verification email (${cooldown}s)`
-              ) : (
-                "Resend verification email"
-              )}
-            </Button>
-
-            {cooldown > 0 ? (
-              <p className="text-xs text-muted-foreground">
-                You can request another email in {cooldown} second{cooldown === 1 ? "" : "s"}.
+            <div className="space-y-2">
+              <h2 className="text-3xl font-semibold tracking-tight text-foreground">{t("verify.confirmedTitle")}</h2>
+              <p className="text-muted-foreground text-sm">
+                {hasLocalSession 
+                  ? t("verify.redirecting") 
+                  : t("verify.signInToContinue")}
               </p>
-            ) : null}
+            </div>
+            <div className="flex justify-center pt-4">
+              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+            </div>
           </div>
+        ) : verifyError ? (
+          <div className="text-center space-y-6 animate-in fade-in duration-500">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-destructive/10 text-destructive">
+              <AlertCircle className="h-10 w-10" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-3xl font-semibold tracking-tight text-foreground">{t("verify.failedTitle")}</h2>
+              <p className="text-muted-foreground text-sm">{verifyError}</p>
+            </div>
+            <div className="space-y-3 pt-4">
+              <Button className="w-full h-11" onClick={handleManualCheck}>
+                {t("verify.retry")}
+              </Button>
+              <Button variant="outline" className="w-full h-11" onClick={() => navigate({ to: "/login", search: { email: resolvedEmail } })}>
+                {t("verify.goToSignIn")}
+              </Button>
+            </div>
+          </div>
+        ) : isExpired ? (
+          <div className="text-center space-y-6 animate-in fade-in duration-500">
+            <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-orange-500/10 text-orange-500">
+              <Clock className="h-10 w-10" />
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-3xl font-semibold tracking-tight text-foreground">{t("verify.expiredTitle")}</h2>
+              <p className="text-muted-foreground text-sm">
+                {t("verify.expiredDescription")}
+              </p>
+            </div>
+            
+            {resendError && (
+              <Alert variant="destructive" className="text-left rtl:text-right">
+                <AlertTitle>{t("verify.resendErrorTitle")}</AlertTitle>
+                <AlertDescription>{resendError}</AlertDescription>
+              </Alert>
+            )}
 
-          <Button variant="outline" onClick={() => navigate({ to: "/login", search: { email: resolvedEmail } })}>
-            Return to login
-          </Button>
-        </div>
+            <div className="space-y-3 pt-4">
+              <Button
+                className="w-full h-11"
+                onClick={handleResend}
+                disabled={isResendDisabled}
+              >
+                {resendLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {cooldown > 0 ? t("verify.resendCooldown", { seconds: cooldown }) : t("verify.resend")}
+              </Button>
+              <Button variant="outline" className="w-full h-11" onClick={handleUseAnotherEmail}>
+                {t("verify.returnToRegister")}
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div className="text-center space-y-6 animate-in fade-in duration-500">
+            <div className="relative mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-primary/10 transition-transform hover:scale-105">
+              <Mail className="h-10 w-10 text-primary animate-pulse motion-reduce:animate-none" />
+              <div className="absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full bg-background border-4 border-background shadow-sm rtl:-bottom-1 rtl:-left-1 rtl:right-auto">
+                <Loader2 className="h-4 w-4 animate-spin text-muted-foreground motion-reduce:animate-none" />
+              </div>
+            </div>
+            <div className="space-y-2">
+              <h2 className="text-3xl font-semibold tracking-tight text-foreground">{t("verify.title")}</h2>
+              <p className="text-muted-foreground text-sm leading-relaxed">
+                <Trans i18nKey="verify.description" ns="auth">
+                  We've sent a verification link to <strong className="font-medium text-foreground">{maskedEmail}</strong>.
+                </Trans>
+              </p>
+              <p className="text-xs text-muted-foreground mt-2">
+                {t("verify.autoUpdate")}
+              </p>
+            </div>
+
+            {resendSuccess && (
+              <Alert className="border-stock-healthy/50 bg-stock-healthy/5 text-stock-healthy text-left rtl:text-right py-3">
+                <CheckCircle2 className="h-4 w-4" />
+                <AlertDescription className="text-xs">{resendSuccess}</AlertDescription>
+              </Alert>
+            )}
+            
+            {resendError && (
+              <Alert variant="destructive" className="text-left rtl:text-right py-3">
+                <AlertTitle className="text-xs font-semibold">{t("verify.errorTitle")}</AlertTitle>
+                <AlertDescription className="text-xs">{resendError}</AlertDescription>
+              </Alert>
+            )}
+
+            <div className="space-y-3 pt-4">
+              <Button className="w-full h-11" onClick={handleOpenEmailApp}>
+                {t("verify.openEmailApp")}
+              </Button>
+              
+              <Button variant="outline" className="w-full h-11" onClick={handleManualCheck}>
+                {t("verify.iConfirmed")}
+              </Button>
+
+              <Button
+                variant="ghost"
+                className="w-full h-11 text-muted-foreground hover:text-foreground"
+                onClick={handleResend}
+                disabled={isResendDisabled}
+              >
+                {resendLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                {cooldown > 0 ? t("verify.resendCooldown", { seconds: cooldown }) : t("verify.resend")}
+              </Button>
+            </div>
+
+            <div className="flex items-center justify-center gap-4 text-xs text-muted-foreground pt-6 border-t border-border mt-2">
+              <button onClick={handleUseAnotherEmail} className="hover:text-foreground transition-colors font-medium">
+                {t("verify.useAnotherEmail")}
+              </button>
+              <span>•</span>
+              <button onClick={() => navigate({ to: "/login", search: { email: resolvedEmail } })} className="hover:text-foreground transition-colors font-medium">
+                {t("verify.goToSignIn")}
+              </button>
+            </div>
+          </div>
+        )}
+
       </div>
     </div>
   );
