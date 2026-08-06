@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, X, Check, Tag } from "lucide-react";
 import { toast } from "sonner";
 import { useCategories, useItems } from "@/hooks/useInventoryData";
 import { useCreateCategory, useUpdateCategory, useDeleteCategory } from "@/hooks/useInventoryMutations";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -41,19 +42,34 @@ export function CategoryManager() {
   const itemCountMap = new Map<string, number>();
   items.forEach((i) => { if (i.categoryId) itemCountMap.set(i.categoryId, (itemCountMap.get(i.categoryId) ?? 0) + 1); });
 
+  const categorySchema = z.object({
+    name: z.string().trim().min(1, "Name is required").max(100, "Name is too long"),
+  });
+
   const validate = (name: string, excludeId?: string): string | null => {
-    const trimmed = name.trim();
-    if (!trimmed) return "Name is required";
-    if (categories.some((c) => c.name.toLowerCase() === trimmed.toLowerCase() && c.id !== excludeId))
+    const result = categorySchema.safeParse({ name });
+    if (!result.success) {
+      return result.error.issues[0]?.message ?? "Invalid category name";
+    }
+    
+    const normalizedName = result.data.name.toLowerCase();
+    const duplicateExists = categories.some(
+      (category) =>
+        category.id !== excludeId &&
+        category.name.trim().toLowerCase() === normalizedName
+    );
+
+    if (duplicateExists) {
       return "Category already exists";
+    }
+
     return null;
   };
 
   const handleAdd = () => {
     const err = validate(newName);
     if (err) { setInlineError(err); return; }
-    const now = new Date().toISOString();
-    createCat.mutate({ id: crypto.randomUUID(), name: newName.trim(), description: "", parentId: null, createdAt: now, updatedAt: now }, {
+    createCat.mutate({ name: newName.trim(), description: "", parentId: null }, {
       onSuccess: () => { toast.success("Category created"); setNewName(""); setAdding(false); setInlineError(""); },
     });
   };
@@ -69,6 +85,11 @@ export function CategoryManager() {
 
   const handleDelete = () => {
     if (!deleteTarget) return;
+    if (deleteTarget.itemCount > 0) {
+      toast.error(`Cannot delete category "${deleteTarget.name}" because it contains ${deleteTarget.itemCount} items.`);
+      setDeleteTarget(null);
+      return;
+    }
     deleteCat.mutate(deleteTarget.id, {
       onSuccess: () => { toast.success("Category deleted"); setDeleteTarget(null); },
     });
@@ -143,14 +164,19 @@ export function CategoryManager() {
             <AlertDialogTitle>Delete "{deleteTarget?.name}"?</AlertDialogTitle>
             <AlertDialogDescription>
               {(deleteTarget?.itemCount ?? 0) > 0
-                ? `${deleteTarget!.itemCount} item${deleteTarget!.itemCount !== 1 ? "s" : ""} use this category — they will become uncategorized.`
-                : "This category has no linked items."}
-              {" "}This action cannot be undone.
+                ? `Cannot delete this category because it contains ${deleteTarget!.itemCount} item${deleteTarget!.itemCount !== 1 ? "s" : ""}. Please reassign or delete these items first.`
+                : "This category has no linked items. This action cannot be undone."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">Delete</AlertDialogAction>
+            <AlertDialogAction 
+              onClick={handleDelete} 
+              disabled={(deleteTarget?.itemCount ?? 0) > 0}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Delete
+            </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

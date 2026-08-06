@@ -1,5 +1,6 @@
 import type {
   Category,
+  CreateCategoryInput,
   InventoryRequest,
   Item,
   Location,
@@ -18,7 +19,7 @@ export interface InventoryRepository {
   deleteItem(id: string): Promise<boolean>;
 
   getCategories(): Promise<Category[]>;
-  createCategory(category: Category): Promise<Category>;
+  createCategory(category: CreateCategoryInput): Promise<Category>;
   updateCategory(id: string, updates: Partial<Category>): Promise<Category | undefined>;
   deleteCategory(id: string): Promise<boolean>;
 

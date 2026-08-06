@@ -44,8 +44,9 @@ export interface Category {
   description: string;
   parentId: string | null;
   createdAt: string;
-  updatedAt: string;
 }
+
+export type CreateCategoryInput = Pick<Category, "name" | "description" | "parentId">;
 
 export interface CustomFieldDefinition {
   id: string;

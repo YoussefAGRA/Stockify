@@ -7,11 +7,11 @@ const ts = (daysAgo: number) => {
 };
 
 export const categories: Category[] = [
-  { id: "cat-01", name: "Electronics", description: "Electronic components and devices", parentId: null, createdAt: ts(90), updatedAt: ts(90) },
-  { id: "cat-02", name: "Office Supplies", description: "Paper, pens, and office essentials", parentId: null, createdAt: ts(90), updatedAt: ts(90) },
-  { id: "cat-03", name: "Cleaning", description: "Cleaning products and janitorial supplies", parentId: null, createdAt: ts(90), updatedAt: ts(90) },
-  { id: "cat-04", name: "Safety Equipment", description: "PPE and safety gear", parentId: null, createdAt: ts(90), updatedAt: ts(90) },
-  { id: "cat-05", name: "Tools", description: "Hand tools and power tools", parentId: null, createdAt: ts(90), updatedAt: ts(90) },
+  { id: "cat-01", name: "Electronics", description: "Electronic components and devices", parentId: null, createdAt: ts(90) },
+  { id: "cat-02", name: "Office Supplies", description: "Paper, pens, and office essentials", parentId: null, createdAt: ts(90) },
+  { id: "cat-03", name: "Cleaning", description: "Cleaning products and janitorial supplies", parentId: null, createdAt: ts(90) },
+  { id: "cat-04", name: "Safety Equipment", description: "PPE and safety gear", parentId: null, createdAt: ts(90) },
+  { id: "cat-05", name: "Tools", description: "Hand tools and power tools", parentId: null, createdAt: ts(90) },
 ];
 
 export const suppliers: Supplier[] = [
