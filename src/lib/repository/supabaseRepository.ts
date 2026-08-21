@@ -20,7 +20,8 @@ import * as suppliersDb from "@/lib/supabase/suppliers";
 import type { InventoryRepository } from "./types";
 import {
   mapCategoryFromSupabase,
-  mapCategoryToSupabase,
+  mapCategoryToSupabaseInsert,
+  mapCategoryToSupabaseUpdate,
   mapItemFromSupabase,
   mapItemToSupabase,
   mapLocationFromSupabase,
@@ -65,17 +66,17 @@ export class SupabaseRepository implements InventoryRepository {
 
   async getCategories(): Promise<Category[]> {
     const rows = await categoriesDb.getAll();
-    return rows.map((row) => mapCategoryFromSupabase(row as never));
+    return rows.map((row) => mapCategoryFromSupabase(row));
   }
 
-  async createCategory(category: Category): Promise<Category> {
-    const row = await categoriesDb.create(mapCategoryToSupabase(category) as never);
-    return mapCategoryFromSupabase(row as never);
+  async createCategory(category: import("@/types/inventory").CreateCategoryInput): Promise<Category> {
+    const row = await categoriesDb.create(mapCategoryToSupabaseInsert(category));
+    return mapCategoryFromSupabase(row);
   }
 
   async updateCategory(id: string, updates: Partial<Category>): Promise<Category | undefined> {
-    const row = await categoriesDb.update(id, updates as never);
-    return row ? mapCategoryFromSupabase(row as never) : undefined;
+    const row = await categoriesDb.update(id, mapCategoryToSupabaseUpdate(updates));
+    return row ? mapCategoryFromSupabase(row) : undefined;
   }
 
   async deleteCategory(id: string): Promise<boolean> {

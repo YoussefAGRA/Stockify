@@ -31,14 +31,11 @@ export interface SupabaseItemRow {
   updated_at: string;
 }
 
-export interface SupabaseCategoryRow {
-  id: string;
-  name: string;
-  parent_id: string | null;
-  description: string;
-  created_at: string;
-  updated_at: string;
-}
+import type { Database } from "@/types/database.generated";
+
+export type SupabaseCategoryRow = Database["public"]["Tables"]["categories"]["Row"];
+export type SupabaseCategoryInsert = Database["public"]["Tables"]["categories"]["Insert"];
+export type SupabaseCategoryUpdate = Database["public"]["Tables"]["categories"]["Update"];
 
 export interface SupabaseSupplierRow {
   id: string;
@@ -166,14 +163,19 @@ export function mapItemFromSupabase(row: SupabaseItemRow): Item {
   };
 }
 
-export function mapCategoryToSupabase(category: Category): SupabaseCategoryRow {
+export function mapCategoryToSupabaseInsert(category: import("@/types/inventory").CreateCategoryInput): SupabaseCategoryInsert {
   return {
-    id: category.id,
     name: category.name,
     parent_id: category.parentId,
     description: category.description,
-    created_at: category.createdAt,
-    updated_at: category.updatedAt,
+  };
+}
+
+export function mapCategoryToSupabaseUpdate(category: Partial<Category>): SupabaseCategoryUpdate {
+  return {
+    name: category.name,
+    parent_id: category.parentId,
+    description: category.description,
   };
 }
 
@@ -181,10 +183,9 @@ export function mapCategoryFromSupabase(row: SupabaseCategoryRow): Category {
   return {
     id: row.id,
     name: row.name,
-    description: row.description,
+    description: row.description ?? "",
     parentId: row.parent_id,
     createdAt: row.created_at,
-    updatedAt: row.updated_at,
   };
 }
 

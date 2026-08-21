@@ -191,7 +191,7 @@ function notifyCategoriesChanged() {
 }
 
 export function useCreateCategory() {
-  return useSupplierMutation<import("@/types/inventory").Category>((data) => {
+  return useSupplierMutation<import("@/types/inventory").CreateCategoryInput>((data) => {
     return supabaseRepository.createCategory(data).then((result) => {
       notifyCategoriesChanged();
       return result;
