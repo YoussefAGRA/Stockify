@@ -23,12 +23,12 @@ export const problemsSolved = [
 ];
 
 export const mainFeatures = [
-  { id: "tracking", icon: BarChart3, link: "#" },
-  { id: "suppliers", icon: Truck, link: "#" },
-  { id: "purchaseOrders", icon: ShoppingCart, link: "#" },
-  { id: "multiLocation", icon: Globe, link: "#" },
-  { id: "analytics", icon: TrendingUp, link: "#" },
-  { id: "team", icon: Users, link: "#" },
+  { id: "tracking", icon: BarChart3 },
+  { id: "suppliers", icon: Truck },
+  { id: "purchaseOrders", icon: ShoppingCart },
+  { id: "multiLocation", icon: Globe },
+  { id: "analytics", icon: TrendingUp },
+  { id: "team", icon: Users },
 ];
 
 export const showcaseModules = [
@@ -74,30 +74,8 @@ export const faqsData = [
 export const footerNavigation = {
   product: [
     { id: "features", href: "#features", disabled: false },
-    { id: "demo", href: "#", disabled: false },
+    { id: "demo", href: "", disabled: false },
     { id: "pricing", href: "#pricing", disabled: false },
-    { id: "roadmap", href: "#", disabled: true },
-  ],
-  solutions: [
-    { id: "retail", href: "#", disabled: true },
-    { id: "warehouses", href: "#", disabled: true },
-    { id: "ecommerce", href: "#", disabled: true },
-    { id: "manufacturing", href: "#", disabled: true },
-  ],
-  resources: [
-    { id: "documentation", href: "#", disabled: true },
-    { id: "helpCenter", href: "#", disabled: true },
-    { id: "contact", href: "#", disabled: true },
-    { id: "status", href: "#", disabled: true },
-  ],
-  company: [
-    { id: "about", href: "#", disabled: true },
-    { id: "careers", href: "#", disabled: true },
-    { id: "security", href: "#", disabled: true },
-  ],
-  legal: [
-    { id: "privacyPolicy", href: "#", disabled: true },
-    { id: "termsOfService", href: "#", disabled: true },
-    { id: "cookiePolicy", href: "#", disabled: true },
+    { id: "faq", href: "#faq", disabled: false },
   ],
 };

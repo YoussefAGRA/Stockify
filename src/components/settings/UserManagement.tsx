@@ -24,7 +24,11 @@ const CURRENT_USER_ID = "user-01"; // Alice is the logged-in admin in demo
 
 export function UserManagement() {
   const { demoStore, bumpVersion, version } = useDemo();
-  const users = useMemo(() => demoStore?.getUsers() ?? [], [demoStore, version]);
+  const users = useMemo(() => {
+    // `version` invalidates snapshots after mutable demo-store updates.
+    void version;
+    return demoStore?.getUsers() ?? [];
+  }, [demoStore, version]);
 
   const [search, setSearch] = useState("");
   const [inviteOpen, setInviteOpen] = useState(false);

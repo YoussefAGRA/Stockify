@@ -16,6 +16,7 @@ import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 interface SuppliersSearch {
   supplier?: string;
+  newSupplier?: "true";
 }
 
 export const Route = createFileRoute("/app/suppliers")({
@@ -23,11 +24,12 @@ export const Route = createFileRoute("/app/suppliers")({
   head: () => ({ meta: [{ title: "Suppliers — Stockify" }] }),
   validateSearch: (search: Record<string, unknown>): SuppliersSearch => ({
     supplier: typeof search.supplier === "string" ? search.supplier : undefined,
+    newSupplier: search.newSupplier === "true" ? "true" : undefined,
   }),
 });
 
 function SuppliersPage() {
-  const { supplier: supplierParam } = Route.useSearch();
+  const { supplier: supplierParam, newSupplier } = Route.useSearch();
   const navigate = useNavigate();
   const { data: suppliers } = useSuppliers();
   const { data: items } = useItems();
@@ -43,6 +45,13 @@ function SuppliersPage() {
   const [editSupplier, setEditSupplier] = useState<Supplier | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailSupplier, setDetailSupplier] = useState<Supplier | null>(null);
+
+  useEffect(() => {
+    if (newSupplier === "true" && canManageSuppliers) {
+      setEditSupplier(null);
+      setFormOpen(true);
+    }
+  }, [canManageSuppliers, newSupplier]);
 
   const supplierCsvColumns = useMemo<CSVColumn<Supplier>[]>(() => [
     { header: "Name", accessor: (s) => s.name },

@@ -11,7 +11,7 @@ export function Faq() {
   const { t } = useTranslation("marketing");
   
   return (
-    <section id="faq" className="bg-muted/30 px-4 py-24 sm:py-32">
+    <section id="faq" className="scroll-mt-20 bg-muted/30 px-4 py-24 sm:py-32">
       <div className="mx-auto max-w-3xl">
         <div className="text-center mb-16">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">

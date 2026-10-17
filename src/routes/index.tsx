@@ -3,11 +3,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useDemo } from "@/hooks/useDemo";
 import { useScrollReveal } from "@/hooks/useScrollReveal";
 import { useState, useEffect } from "react";
+import { flushSync } from "react-dom";
 import {
   Package,
-  Globe,
   Menu,
-  X,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "@/components/shared/LanguageSelector";
@@ -22,6 +21,7 @@ import { Pricing } from "@/components/public/Pricing";
 import { Faq } from "@/components/public/Faq";
 import { FinalCta } from "@/components/public/FinalCta";
 import { Footer } from "@/components/public/Footer";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 
 export const Route = createFileRoute("/")({
   component: LandingPage,
@@ -72,7 +72,7 @@ function RevealSection({
 }
 
 function StickyNav({ onTryDemo }: { onTryDemo: () => void }) {
-  const { t } = useTranslation(["marketing", "common"]);
+  const { t, i18n } = useTranslation(["marketing", "common"]);
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [activeSection, setActiveSection] = useState("");
@@ -82,7 +82,7 @@ function StickyNav({ onTryDemo }: { onTryDemo: () => void }) {
       setScrolled(window.scrollY > 20);
       
       // Highlight active section
-      const sections = ["features", "solutions", "analytics"];
+      const sections = ["product", "features", "pricing", "faq"];
       let current = "";
       for (const section of sections) {
         const el = document.getElementById(section);
@@ -99,38 +99,12 @@ function StickyNav({ onTryDemo }: { onTryDemo: () => void }) {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Lock body scroll and handle Escape key for mobile menu
-  useEffect(() => {
-    if (mobileOpen) {
-      document.body.style.overflow = "hidden";
-      const handleEsc = (e: KeyboardEvent) => {
-        if (e.key === "Escape") setMobileOpen(false);
-      };
-      window.addEventListener("keydown", handleEsc);
-      return () => {
-        document.body.style.overflow = "";
-        window.removeEventListener("keydown", handleEsc);
-      };
-    }
-  }, [mobileOpen]);
-
   const navItems = [
-    { label: t("footer.product"), href: "#features", id: "features" },
-    { label: t("footer.solutions"), href: "#solutions", id: "solutions" },
-    { label: t("footer.pricing"), href: "#" },
-    { label: t("footer.resources"), href: "#" },
+    { label: t("nav.product"), href: "#product", id: "product" },
+    { label: t("nav.features"), href: "#features", id: "features" },
+    { label: t("nav.pricing"), href: "#pricing", id: "pricing" },
+    { label: t("nav.faq"), href: "#faq", id: "faq" },
   ];
-
-  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (href.startsWith("#") && href !== "#") {
-      e.preventDefault();
-      setMobileOpen(false);
-      const target = document.querySelector(href);
-      if (target) {
-        target.scrollIntoView({ behavior: "smooth" });
-      }
-    }
-  };
 
   return (
     <header
@@ -161,7 +135,7 @@ function StickyNav({ onTryDemo }: { onTryDemo: () => void }) {
               <a
                 key={item.label}
                 href={item.href}
-                onClick={(e) => handleNavClick(e, item.href)}
+                aria-current={isActive ? "location" : undefined}
                 className={`px-4 py-2 text-sm font-medium rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   isActive 
                     ? "bg-muted text-foreground" 
@@ -178,7 +152,7 @@ function StickyNav({ onTryDemo }: { onTryDemo: () => void }) {
         <div className="hidden md:flex items-center gap-2 lg:gap-3">
           <LanguageSelector />
           
-          <div className="flex items-center gap-1.5 ml-1 rtl:mr-1 rtl:ml-0">
+          <div className="ms-1 flex items-center gap-1.5">
             <button
               type="button"
               onClick={onTryDemo}
@@ -190,7 +164,7 @@ function StickyNav({ onTryDemo }: { onTryDemo: () => void }) {
               to="/login"
               className="px-4 py-2 text-sm font-medium text-foreground hover:bg-muted rounded-md transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              {t("common:login.submit", { defaultValue: "Sign in" })}
+              {t("nav.signIn")}
             </Link>
             <Link
               to="/register"
@@ -202,69 +176,50 @@ function StickyNav({ onTryDemo }: { onTryDemo: () => void }) {
         </div>
 
         {/* Mobile Hamburger */}
-        <button
-          type="button"
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="md:hidden p-2 -mr-2 text-foreground rounded-md outline-none focus-visible:ring-2 focus-visible:ring-primary"
-          aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? "Close menu" : "Open menu"}
-        >
-          {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
-        </button>
-      </div>
-
-      {/* Mobile Menu Panel */}
-      {mobileOpen && (
-        <div className="absolute top-full left-0 right-0 h-[calc(100vh-100%)] min-h-screen border-t border-border bg-background/95 backdrop-blur-xl md:hidden overflow-y-auto pb-32">
-          <div className="flex flex-col px-4 py-6 space-y-6">
-            <nav className="flex flex-col space-y-1">
+        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+          <SheetTrigger asChild>
+            <button
+              type="button"
+              className="-me-2 rounded-md p-2 text-foreground outline-none focus-visible:ring-2 focus-visible:ring-primary md:hidden"
+              aria-label={t("nav.openMenu")}
+            >
+              <Menu className="h-6 w-6" />
+            </button>
+          </SheetTrigger>
+          <SheetContent
+            side={i18n.dir() === "rtl" ? "left" : "right"}
+            className="w-[min(22rem,90vw)] pt-14 md:hidden"
+            aria-describedby={undefined}
+          >
+            <SheetTitle className="sr-only">{t("nav.mobileTitle")}</SheetTitle>
+            <nav className="flex flex-col gap-1">
               {navItems.map((item) => (
                 <a
                   key={item.label}
                   href={item.href}
-                  onClick={(e) => handleNavClick(e, item.href)}
-                  className="px-4 py-3 text-lg font-medium text-foreground rounded-md hover:bg-muted transition-colors"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-md px-4 py-3 text-lg font-medium text-foreground transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {item.label}
                 </a>
               ))}
             </nav>
-            
-            <hr className="border-border" />
-            
-            <div className="flex flex-col space-y-3 px-2">
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center w-full px-4 py-3 text-base font-medium border border-border bg-card text-foreground rounded-lg hover:bg-muted transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
-                {t("common:login.submit", { defaultValue: "Sign in" })}
+            <hr className="my-6 border-border" />
+            <div className="flex flex-col gap-3">
+              <Link to="/login" onClick={() => setMobileOpen(false)} className="flex min-h-12 items-center justify-center rounded-lg border border-border bg-card px-4 font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {t("nav.signIn")}
               </Link>
-              <Link
-                to="/register"
-                onClick={() => setMobileOpen(false)}
-                className="flex items-center justify-center w-full px-4 py-3 text-base font-medium bg-primary text-primary-foreground rounded-lg hover:brightness-110 transition-all shadow-md outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-background"
-              >
+              <Link to="/register" onClick={() => setMobileOpen(false)} className="flex min-h-12 items-center justify-center rounded-lg bg-primary px-4 font-medium text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {t("hero.startTrial")}
               </Link>
-              <button
-                type="button"
-                onClick={() => {
-                  setMobileOpen(false);
-                  onTryDemo();
-                }}
-                className="flex items-center justify-center w-full px-4 py-3 text-base font-medium text-muted-foreground hover:text-foreground transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              >
+              <button type="button" onClick={() => { setMobileOpen(false); onTryDemo(); }} className="min-h-12 rounded-lg px-4 font-medium text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 {t("hero.viewDemo")}
               </button>
+              <div className="flex justify-center pt-3"><LanguageSelector /></div>
             </div>
-            
-            <div className="flex items-center justify-center pt-4">
-              <LanguageSelector />
-            </div>
-          </div>
-        </div>
-      )}
+          </SheetContent>
+        </Sheet>
+      </div>
     </header>
   );
 }
@@ -284,7 +239,8 @@ function LandingPage() {
   }, [user, navigate]);
 
   const handleTryDemo = () => {
-    enterDemoMode();
+    // Commit demo context before mounting the protected app route.
+    flushSync(() => enterDemoMode());
     navigate({ to: "/app/dashboard" });
   };
 
@@ -305,8 +261,8 @@ function LandingPage() {
 
       <Pricing />
       <Faq />
-      <FinalCta />
-      <Footer />
+      <FinalCta onTryDemo={handleTryDemo} />
+      <Footer onTryDemo={handleTryDemo} />
     </div>
   );
 }

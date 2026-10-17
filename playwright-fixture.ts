@@ -1,3 +1,2 @@
-// Re-export the base fixture from the package
-// Override or extend test/expect here if needed
-export { test, expect } from "lovable-agent-playwright-config/fixture";
+// Central fixture entry point for future Stockify-specific extensions.
+export { expect, test } from "@playwright/test";

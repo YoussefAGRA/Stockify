@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { useItems, usePurchaseOrders } from "@/hooks/useInventoryData";
 import { StatusBadge } from "@/components/StatusBadge";
 import { CheckCircle2 } from "lucide-react";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { SectionHeader } from "@/components/ui/page-header";
 
 export function NeedsAttention() {
   const { data: items } = useItems();
@@ -18,21 +20,22 @@ export function NeedsAttention() {
 
   if (!hasIssues) {
     return (
-      <div className="h-full rounded-xl border border-border bg-card p-6 shadow-xs">
-        <h2 className="mb-4 text-base font-semibold">Needs attention</h2>
-        <div className="flex flex-col items-center gap-2 py-6 text-center">
+      <Card className="h-full">
+        <CardHeader className="pb-4"><SectionHeader title="Needs attention" /></CardHeader>
+        <CardContent className="flex flex-col items-center gap-2 py-6 text-center">
           <CheckCircle2 className="h-8 w-8 text-stock-healthy" />
           <p className="text-sm text-muted-foreground">All clear — inventory is healthy</p>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     );
   }
 
   const displayLow = lowStockItems.slice(0, 5);
 
   return (
-    <div className="h-full rounded-xl border border-border bg-card p-6 shadow-xs">
-      <h2 className="mb-4 text-base font-semibold">Needs attention</h2>
+    <Card className="h-full">
+      <CardHeader className="pb-4"><SectionHeader title="Needs attention" /></CardHeader>
+      <CardContent>
 
       {/* Low stock items */}
       {displayLow.length > 0 && (
@@ -94,6 +97,7 @@ export function NeedsAttention() {
           </div>
         </div>
       )}
-    </div>
+      </CardContent>
+    </Card>
   );
 }

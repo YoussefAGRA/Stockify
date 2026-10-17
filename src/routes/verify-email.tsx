@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Mail, Loader2, CheckCircle2, AlertCircle, Clock } from "lucide-react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { Mail, Loader2, CheckCircle2, AlertCircle, Clock, Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { supabase } from "@/lib/supabase/client";
@@ -255,6 +255,10 @@ function VerifyEmailPage() {
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16 relative overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-background to-background pointer-events-none" />
+      <Link to="/" className="absolute start-4 top-4 z-50 inline-flex items-center gap-2 rounded-md font-semibold text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground"><Package className="h-5 w-5" /></span>
+        <span>Stockify</span>
+      </Link>
       
       <div className="absolute top-4 end-4 z-50">
         <LanguageSelector />

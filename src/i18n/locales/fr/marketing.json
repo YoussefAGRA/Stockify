@@ -1,4 +1,13 @@
 {
+  "nav": {
+    "product": "Produit",
+    "features": "Fonctionnalités",
+    "pricing": "Tarifs",
+    "faq": "FAQ",
+    "signIn": "Se connecter",
+    "openMenu": "Ouvrir le menu de navigation",
+    "mobileTitle": "Navigation"
+  },
   "hero": {
     "badge": "La gestion de stock pour les équipes en croissance",
     "title1": "Prenez le contrôle de vos stocks.",
@@ -105,6 +114,7 @@
     "features": "Fonctionnalités",
     "demo": "Démo",
     "pricing": "Tarifs",
+    "faq": "FAQ",
     "roadmap": "Feuille de route",
     "solutions": "Solutions",
     "retail": "Commerces",

@@ -1,9 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { Search, Plus, Menu, User, LogOut, Settings, ChevronDown, ScanBarcode } from "lucide-react";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { NotificationPreferences } from "@/components/notifications/NotificationPreferences";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Badge } from "@/components/ui/badge";
 import {
   Sheet,
@@ -23,9 +25,9 @@ import { QuickEntryMode } from "@/components/data/QuickEntryMode";
 import { CommandPalette } from "@/components/command/CommandPalette";
 import { NotificationCenter } from "@/components/notifications/NotificationCenter";
 import { useDemo } from "@/hooks/useDemo";
+import { useAuth } from "@/hooks/useAuth";
 import { useRole } from "@/hooks/useRole";
 import { PermissionGate } from "@/hooks/usePermissions";
-import { signOut } from "@/lib/supabase/auth";
 
 const ROLE_BADGE_STYLES: Record<string, string> = {
   admin: "bg-primary/15 text-primary border-primary/20",
@@ -33,33 +35,31 @@ const ROLE_BADGE_STYLES: Record<string, string> = {
   requestor: "bg-muted text-muted-foreground border-border",
 };
 
-const ROLE_LABELS: Record<string, string> = {
-  admin: "Admin",
-  manager: "Manager",
-  requestor: "Requestor",
-};
-
 export function Header() {
+  const { t, i18n } = useTranslation("common");
   const [mobileOpen, setMobileOpen] = useState(false);
   const [quickEntryOpen, setQuickEntryOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [prefsOpen, setPrefsOpen] = useState(false);
   
-  const { exitDemoMode } = useDemo();
+  const { isDemo, exitDemoMode } = useDemo();
+  const { user, signOut } = useAuth();
   const { role } = useRole();
   const navigate = useNavigate();
 
-  const displayName = "Demo Admin";
+  const displayName = isDemo
+    ? t("navigation.demoAdmin")
+    : String(user?.user_metadata?.full_name ?? user?.email ?? t("navigation.userMenu"));
 
   const handleExit = async () => {
-    await navigate({ to: "/" });
     exitDemoMode();
+    await navigate({ to: "/", replace: true });
   };
 
   const handleSignOut = async () => {
     await signOut();
-    navigate({ to: "/" });
+    navigate({ to: "/", replace: true });
   };
 
   // CMD+K / Ctrl+K shortcut
@@ -76,33 +76,33 @@ export function Header() {
 
   return (
     <header className="flex h-16 items-center gap-3 border-b border-border bg-card px-4 shadow-sm md:px-8">
-      <Button variant="ghost" size="icon" className="md:hidden" onClick={() => setMobileOpen(true)} aria-label="Open menu">
+      <IconButton variant="ghost" className="md:hidden" onClick={() => setMobileOpen(true)} label={t("navigation.openMenu")}>
         <Menu className="h-5 w-5" />
-      </Button>
+      </IconButton>
 
-      <button data-tour="search" type="button" onClick={() => setPaletteOpen(true)} className="flex h-9 flex-1 items-center gap-2 rounded-md border border-input bg-white px-3 text-sm text-muted-foreground transition-colors hover:border-primary/40 md:max-w-sm">
+      <button data-tour="search" type="button" onClick={() => setPaletteOpen(true)} className="flex h-9 flex-1 items-center gap-2 rounded-md border border-input bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-border-strong focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 md:max-w-sm">
         <Search className="h-4 w-4 shrink-0" />
-        <span>Search…</span>
-        <kbd className="ml-auto hidden rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs md:inline-block">⌘K</kbd>
+        <span>{t("navigation.search")}</span>
+        <kbd className="ms-auto hidden rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs md:inline-block">⌘K</kbd>
       </button>
 
       <PermissionGate permission="log_movement">
-        <Button size="icon" variant="outline" className="shrink-0" aria-label="Quick entry" onClick={() => setQuickEntryOpen(true)}>
+        <IconButton variant="outline" label={t("navigation.quickEntry")} onClick={() => setQuickEntryOpen(true)}>
           <ScanBarcode className="h-4 w-4" />
-        </Button>
+        </IconButton>
       </PermissionGate>
 
       <PermissionGate permission="create_item">
-        <Button size="icon" variant="outline" className="shrink-0" aria-label="New item" onClick={() => navigate({ to: "/app/catalog", search: { newItem: "true" } })}>
+        <IconButton variant="outline" label={t("navigation.newItem")} onClick={() => navigate({ to: "/app/catalog", search: { newItem: "true" } })}>
           <Plus className="h-4 w-4" />
-        </Button>
+        </IconButton>
       </PermissionGate>
 
       <NotificationBell onClick={() => setNotifOpen(true)} />
 
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <button type="button" className="flex items-center gap-1.5 rounded-full pl-1 pr-2 py-1 hover:bg-muted transition-colors" aria-label="User menu">
+          <button type="button" className="flex items-center gap-1.5 rounded-full py-1 pe-2 ps-1 transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring" aria-label={t("navigation.userMenu")}>
             <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted">
               <User className="h-3.5 w-3.5 text-muted-foreground" />
             </div>
@@ -113,29 +113,34 @@ export function Header() {
         <DropdownMenuContent align="end" className="w-48">
           <DropdownMenuLabel className="flex items-center justify-between font-normal text-xs text-muted-foreground">
             {displayName}
-            <Badge variant="outline" className={`ml-2 text-[10px] font-semibold uppercase ${ROLE_BADGE_STYLES[role]}`}>
-              {ROLE_LABELS[role]}
+            <Badge variant="outline" className={`ms-2 text-xs font-semibold uppercase ${ROLE_BADGE_STYLES[role]}`}>
+              {t(`navigation.${role}`)}
             </Badge>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => navigate({ to: "/app/settings" })}>
-            <Settings className="mr-2 h-4 w-4" />
-            Settings
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleExit}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Exit demo
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={handleSignOut}>
-            <LogOut className="mr-2 h-4 w-4" />
-            Logout
-          </DropdownMenuItem>
+          <PermissionGate permission="access_settings">
+            <DropdownMenuItem onClick={() => navigate({ to: "/app/settings" })}>
+              <Settings className="me-2 h-4 w-4" />
+              {t("navigation.settings")}
+            </DropdownMenuItem>
+          </PermissionGate>
+          {isDemo ? (
+            <DropdownMenuItem onClick={handleExit}>
+              <LogOut className="me-2 h-4 w-4" />
+              {t("navigation.exitDemo")}
+            </DropdownMenuItem>
+          ) : (
+            <DropdownMenuItem onClick={handleSignOut}>
+              <LogOut className="me-2 h-4 w-4" />
+              {t("navigation.logout")}
+            </DropdownMenuItem>
+          )}
         </DropdownMenuContent>
       </DropdownMenu>
 
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-[260px] p-0">
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+        <SheetContent side={i18n.dir() === "rtl" ? "right" : "left"} className="w-[260px] p-0" aria-describedby={undefined}>
+          <SheetTitle className="sr-only">{t("navigation.navigation")}</SheetTitle>
           <Sidebar onNavigate={() => setMobileOpen(false)} />
         </SheetContent>
       </Sheet>

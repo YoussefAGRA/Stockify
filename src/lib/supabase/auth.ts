@@ -27,10 +27,15 @@ export async function getSession() {
 }
 
 /**
- * Register a new user using email and password.
+ * Register a new user using email and password, optionally storing full_name in user metadata.
  */
-export async function signUp(email: string, password: string) {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+export async function signUp(email: string, password: string, fullName?: string) {
+  const trimmedName = fullName?.trim();
+  const { data, error } = await supabase.auth.signUp(
+    trimmedName
+      ? { email, password, options: { data: { full_name: trimmedName } } }
+      : { email, password },
+  );
   if (error) throw error;
   return data;
 }

@@ -1,5 +1,5 @@
 import { MoreVertical, Eye, Pencil, ArrowRightLeft, Trash2, Archive } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,9 +34,9 @@ export function RowActionsMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Row actions">
+        <IconButton variant="ghost" size="sm" label="Row actions">
           <MoreVertical className="h-4 w-4" />
-        </Button>
+        </IconButton>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         <DropdownMenuItem onClick={() => onViewDetails(item)}>
@@ -59,7 +59,7 @@ export function RowActionsMenu({
           <>
             <DropdownMenuSeparator />
             {isAdmin ? (
-              <DropdownMenuItem onClick={() => onDelete(item)} className="text-destructive">
+              <DropdownMenuItem onClick={() => onDelete(item)} variant="destructive">
                 <Trash2 className="mr-2 h-4 w-4" />Delete
               </DropdownMenuItem>
             ) : (

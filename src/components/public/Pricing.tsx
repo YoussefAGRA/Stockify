@@ -7,7 +7,7 @@ export function Pricing() {
   const { t } = useTranslation("marketing");
   
   return (
-    <section id="pricing" className="px-4 py-24 sm:py-32">
+    <section id="pricing" className="scroll-mt-20 px-4 py-24 sm:py-32">
       <div className="mx-auto max-w-7xl">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary mb-4">

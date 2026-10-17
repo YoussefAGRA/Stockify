@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,6 +8,8 @@ import { Package, Eye, EyeOff, CheckCircle2, ArrowLeft, Loader2 } from "lucide-r
 import uiScreenshot from "@/assets/ui-screenshot-dashboard-v2.png";
 import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "@/components/shared/LanguageSelector";
+import { useAuth } from "@/hooks/useAuth";
+import { useDemo } from "@/hooks/useDemo";
 
 interface LoginSearch {
   email?: string;
@@ -26,12 +28,21 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
+  const { user, loading: authLoading } = useAuth();
+  const { isDemo, exitDemoMode } = useDemo();
   const search = Route.useSearch();
   const [email, setEmail] = useState(search.email ?? "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!authLoading && user) {
+      if (isDemo) exitDemoMode();
+      navigate({ to: "/app/dashboard", replace: true });
+    }
+  }, [authLoading, exitDemoMode, isDemo, navigate, user]);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,6 +51,7 @@ function LoginPage() {
 
     try {
       await signInWithEmail(email, password);
+      if (isDemo) exitDemoMode();
       navigate({ to: "/app/dashboard" });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unable to sign in.";
@@ -180,9 +192,6 @@ function LoginPage() {
                 <div className="space-y-2">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password">{t("login.passwordLabel")}</Label>
-                    <a href="#" className="text-sm font-medium text-primary hover:underline underline-offset-4">
-                      {t("login.forgotPassword")}
-                    </a>
                   </div>
                   <div className="relative">
                     <Input

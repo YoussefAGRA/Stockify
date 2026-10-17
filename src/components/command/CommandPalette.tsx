@@ -3,18 +3,6 @@ import { useNavigate } from "@tanstack/react-router";
 import { canAccessRoute } from "@/lib/route-guard";
 import { useRole } from "@/hooks/useRole";
 import {
-  LayoutDashboard,
-  Package,
-  ArrowRightLeft,
-  Truck,
-  ShoppingCart,
-  ClipboardList,
-  MapPin,
-  Settings,
-  Plus,
-  FileDown,
-} from "lucide-react";
-import {
   CommandInput,
   CommandList,
   CommandEmpty,
@@ -32,6 +20,7 @@ import { ACTIONS } from "./palette-actions";
 import { ItemResultRow } from "./ItemResultRow";
 import { parseQuery } from "@/lib/nl-search-parser";
 import { useDemo } from "@/hooks/useDemo";
+import { useTranslation } from "react-i18next";
 
 // ─── Component ───────────────────────────────────────────
 
@@ -41,6 +30,7 @@ interface CommandPaletteProps {
 }
 
 export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
+  const { t } = useTranslation("common");
   const [query, setQuery] = useState("");
   const navigate = useNavigate();
   const { data: items } = useItems();
@@ -125,15 +115,15 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const matchedPages = useMemo(() => {
     const accessible = PAGES.filter((p) => canAccessRoute(p.path, role));
     if (!q) return accessible;
-    return accessible.filter((p) => p.label.toLowerCase().includes(q));
-  }, [q, role]);
+    return accessible.filter((p) => t(`navigation.${p.labelKey}`).toLowerCase().includes(q));
+  }, [q, role, t]);
 
   // Filter actions by query + permissions
   const matchedActions = useMemo(() => {
     const allowed = ACTIONS.filter((a) => !a.permission || can(a.permission));
     if (!q) return allowed;
-    return allowed.filter((a) => a.label.toLowerCase().includes(q));
-  }, [q, can]);
+    return allowed.filter((a) => t(`navigation.${a.labelKey}`).toLowerCase().includes(q));
+  }, [q, can, t]);
 
   const hasResults = matchedItems.length > 0 || nlItems.length > 0 || matchedPages.length > 0 || matchedActions.length > 0;
 
@@ -154,8 +144,8 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       }
 
       if (value.startsWith("action:")) {
-        const label = value.replace("action:", "");
-        const action = ACTIONS.find((a) => a.label === label);
+        const id = value.replace("action:", "");
+        const action = ACTIONS.find((a) => a.id === id);
         action?.action(navigate);
       }
     },
@@ -170,16 +160,16 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
         >
           <CommandInput
-            placeholder="Search items, pages, actions…"
+            placeholder={t("navigation.commandPlaceholder")}
             value={query}
             onValueChange={setQuery}
           />
           <CommandList>
-            {!hasResults && <CommandEmpty>No items match your query.</CommandEmpty>}
+            {!hasResults && <CommandEmpty>{t("navigation.commandNoResults")}</CommandEmpty>}
 
             {/* NL Search Results */}
             {isNL && nlItems.length > 0 && (
-              <CommandGroup heading="Search Results">
+              <CommandGroup heading={t("navigation.searchResults")}>
                 <div className="px-2 pb-2 flex flex-wrap gap-1">
                   {parsed.filters.status && (
                     <Badge variant="outline" className="text-[10px]">status: {parsed.filters.status}</Badge>
@@ -209,7 +199,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             {isNL && nlItems.length === 0 && q.length > 0 && (
               <CommandEmpty>
                 <div className="space-y-1">
-                  <p>No items match your query.</p>
+                  <p>{t("navigation.commandNoResults")}</p>
                   <div className="flex flex-wrap gap-1 justify-center">
                     {parsed.filters.status && (
                       <Badge variant="outline" className="text-[10px]">status: {parsed.filters.status}</Badge>
@@ -224,7 +214,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
             {/* Standard item search */}
             {matchedItems.length > 0 && (
-              <CommandGroup heading="Items">
+              <CommandGroup heading={t("navigation.items")}>
                 {matchedItems.map((item) => (
                   <CommandItem
                     key={item.id}
@@ -238,7 +228,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             )}
 
             {matchedPages.length > 0 && (
-              <CommandGroup heading="Pages">
+              <CommandGroup heading={t("navigation.pages")}>
                 {matchedPages.map((page) => (
                   <CommandItem
                     key={page.path}
@@ -246,22 +236,22 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     onSelect={handleSelect}
                   >
                     {page.icon}
-                    <span>{page.label}</span>
+                    <span>{t(`navigation.${page.labelKey}`)}</span>
                   </CommandItem>
                 ))}
               </CommandGroup>
             )}
 
             {matchedActions.length > 0 && (
-              <CommandGroup heading="Actions">
+              <CommandGroup heading={t("navigation.actions")}>
                 {matchedActions.map((action) => (
                   <CommandItem
-                    key={action.label}
-                    value={`action:${action.label}`}
+                    key={action.id}
+                    value={`action:${action.id}`}
                     onSelect={handleSelect}
                   >
                     {action.icon}
-                    <span>{action.label}</span>
+                    <span>{t(`navigation.${action.labelKey}`)}</span>
                     {action.shortcut && (
                       <CommandShortcut>{action.shortcut}</CommandShortcut>
                     )}

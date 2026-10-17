@@ -2,7 +2,9 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { toast } from "sonner";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useRole } from "@/hooks/useRole";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { PageHeader } from "@/components/ui/page-header";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import { CategoryManager } from "@/components/settings/CategoryManager";
 import { CustomFieldManager } from "@/components/settings/CustomFieldManager";
@@ -18,26 +20,24 @@ export const Route = createFileRoute("/app/settings")({
 
 function SettingsPage() {
   const { can } = usePermissions();
+  const { loading: roleLoading } = useRole();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!can("access_settings")) {
+    if (!roleLoading && !can("access_settings")) {
       toast.error("Access denied");
-      navigate({ to: "/app/dashboard" });
+      navigate({ to: "/app/dashboard", replace: true });
     }
-  }, [can, navigate]);
+  }, [can, navigate, roleLoading]);
 
-  if (!can("access_settings")) return null;
+  if (roleLoading || !can("access_settings")) return null;
 
   return (
     <div className="mx-auto max-w-[1000px] space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Settings</h1>
-        <p className="text-sm text-muted-foreground">System configuration and management</p>
-      </div>
+      <PageHeader title="Settings" description="System configuration and management" />
 
       <Tabs defaultValue="categories" className="w-full">
-        <TabsList className="w-full justify-start overflow-x-auto">
+        <TabsList className="w-full justify-start overflow-x-auto overscroll-x-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <TabsTrigger value="categories">Categories</TabsTrigger>
           <TabsTrigger value="custom-fields">Custom Fields</TabsTrigger>
           <TabsTrigger value="locations">Locations</TabsTrigger>

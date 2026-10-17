@@ -4,7 +4,7 @@ import { usePermissions } from "@/hooks/usePermissions";
 
 interface ShortcutDef {
   keys: [string, string];
-  label: string;
+  labelKey: string;
   action: (navigate: ReturnType<typeof useNavigate>) => void;
   permission?: Parameters<ReturnType<typeof usePermissions>["can"]>[0];
   category: "navigate" | "create";
@@ -12,17 +12,17 @@ interface ShortcutDef {
 
 export const SHORTCUTS: ShortcutDef[] = [
   // Navigation: G then …
-  { keys: ["g", "d"], label: "Go to Dashboard", action: (n) => n({ to: "/app/dashboard" }), category: "navigate" },
-  { keys: ["g", "c"], label: "Go to Catalog", action: (n) => n({ to: "/app/catalog", search: {} }), category: "navigate" },
-  { keys: ["g", "m"], label: "Go to Movements", action: (n) => n({ to: "/app/movements", search: { item: undefined } }), category: "navigate" },
-  { keys: ["g", "s"], label: "Go to Suppliers", action: (n) => n({ to: "/app/suppliers" }), category: "navigate" },
-  { keys: ["g", "p"], label: "Go to Purchase Orders", action: (n) => n({ to: "/app/purchase-orders", search: {} }), category: "navigate" },
-  { keys: ["g", "r"], label: "Go to Requests", action: (n) => n({ to: "/app/requests", search: { request: undefined } }), category: "navigate" },
+  { keys: ["g", "d"], labelKey: "goDashboard", action: (n) => n({ to: "/app/dashboard" }), category: "navigate" },
+  { keys: ["g", "c"], labelKey: "goCatalog", action: (n) => n({ to: "/app/catalog", search: {} }), category: "navigate" },
+  { keys: ["g", "m"], labelKey: "goMovements", action: (n) => n({ to: "/app/movements", search: { item: undefined } }), category: "navigate" },
+  { keys: ["g", "s"], labelKey: "goSuppliers", action: (n) => n({ to: "/app/suppliers" }), category: "navigate" },
+  { keys: ["g", "p"], labelKey: "goPurchaseOrders", action: (n) => n({ to: "/app/purchase-orders", search: {} }), category: "navigate" },
+  { keys: ["g", "r"], labelKey: "goRequests", action: (n) => n({ to: "/app/requests", search: { request: undefined } }), category: "navigate" },
   // Create: N then …
-  { keys: ["n", "i"], label: "New Item", action: (n) => n({ to: "/app/catalog", search: {} }), permission: "create_item", category: "create" },
-  { keys: ["n", "m"], label: "New Movement", action: (n) => n({ to: "/app/movements", search: { item: undefined } }), permission: "log_movement", category: "create" },
-  { keys: ["n", "p"], label: "New Purchase Order", action: (n) => n({ to: "/app/purchase-orders", search: {} }), permission: "create_po", category: "create" },
-  { keys: ["n", "r"], label: "New Request", action: (n) => n({ to: "/app/requests", search: { request: undefined } }), permission: "create_request", category: "create" },
+  { keys: ["n", "i"], labelKey: "newItem", action: (n) => n({ to: "/app/catalog", search: { newItem: "true" } }), permission: "create_item", category: "create" },
+  { keys: ["n", "m"], labelKey: "newMovement", action: (n) => n({ to: "/app/movements", search: { item: undefined, newMovement: "true" } }), permission: "log_movement", category: "create" },
+  { keys: ["n", "p"], labelKey: "newPurchaseOrder", action: (n) => n({ to: "/app/purchase-orders", search: { newPo: "true" } }), permission: "create_po", category: "create" },
+  { keys: ["n", "r"], labelKey: "newRequest", action: (n) => n({ to: "/app/requests", search: { request: undefined, newRequest: "true" } }), permission: "create_request", category: "create" },
 ];
 
 const SEQUENCE_TIMEOUT = 500;

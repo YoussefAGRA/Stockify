@@ -19,19 +19,40 @@ interface QueryResult<T> {
 }
 
 export function useItems(filters?: ItemFilters): QueryResult<Item[]> {
+  const { isDemo, demoStore, version } = useDemo();
   const [data, setData] = useState<Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const hasFilters = filters !== undefined;
+  const categoryId = filters?.categoryId;
+  const locationId = filters?.locationId;
+  const search = filters?.search;
+  const status = filters?.status;
+  const supplierId = filters?.supplierId;
+  const stableFilters = useMemo<ItemFilters | undefined>(() => {
+    if (!hasFilters) return undefined;
+
+    return {
+      categoryId,
+      supplierId,
+      status,
+      search,
+      locationId,
+    };
+  }, [categoryId, hasFilters, locationId, search, status, supplierId]);
 
   useEffect(() => {
+    void version;
     let cancelled = false;
 
     const load = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        const result = await supabaseRepository.getItems(filters);
+        const result = isDemo && demoStore
+          ? demoStore.getItems(stableFilters)
+          : await supabaseRepository.getItems(stableFilters);
         if (!cancelled) {
           setData(result);
           setIsLoading(false);
@@ -56,24 +77,28 @@ export function useItems(filters?: ItemFilters): QueryResult<Item[]> {
       cancelled = true;
       window.removeEventListener("inventory:items:changed", handleRefresh);
     };
-  }, [filters?.categoryId, filters?.supplierId, filters?.status, filters?.search, filters?.locationId, refreshKey]);
+  }, [demoStore, isDemo, refreshKey, stableFilters, version]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useItemById(id: string): QueryResult<Item | undefined> {
+  const { isDemo, demoStore, version } = useDemo();
   const [data, setData] = useState<Item | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
+    void version;
     let cancelled = false;
 
     const load = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        const result = await supabaseRepository.getItemById(id);
+        const result = isDemo && demoStore
+          ? demoStore.getItemById(id)
+          : await supabaseRepository.getItemById(id);
         if (!cancelled) {
           setData(result);
           setIsLoading(false);
@@ -92,26 +117,29 @@ export function useItemById(id: string): QueryResult<Item | undefined> {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [demoStore, id, isDemo, version]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useCategories(): QueryResult<Category[]> {
-  const { isDemo, demoStore } = useDemo();
+  const { isDemo, demoStore, version } = useDemo();
   const [data, setData] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    void version;
     let cancelled = false;
 
     const load = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        const result = await supabaseRepository.getCategories();
+        const result = isDemo && demoStore
+          ? demoStore.getCategories()
+          : await supabaseRepository.getCategories();
         if (!cancelled) {
           setData(result);
           setIsLoading(false);
@@ -137,18 +165,20 @@ export function useCategories(): QueryResult<Category[]> {
       cancelled = true;
       window.removeEventListener("inventory:categories:changed", handleRefresh);
     };
-  }, [isDemo, demoStore, refreshKey]);
+  }, [isDemo, demoStore, refreshKey, version]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useSuppliers(): QueryResult<Supplier[]> {
+  const { isDemo, demoStore, version } = useDemo();
   const [data, setData] = useState<Supplier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    void version;
     let cancelled = false;
 
     const load = async () => {
@@ -156,7 +186,9 @@ export function useSuppliers(): QueryResult<Supplier[]> {
       setError(null);
 
       try {
-        const result = await supabaseRepository.getSuppliers();
+        const result = isDemo && demoStore
+          ? demoStore.getSuppliers()
+          : await supabaseRepository.getSuppliers();
         if (!cancelled) {
           setData(result);
           setIsLoading(false);
@@ -181,33 +213,36 @@ export function useSuppliers(): QueryResult<Supplier[]> {
       cancelled = true;
       window.removeEventListener("inventory:suppliers:changed", handleRefresh);
     };
-  }, [refreshKey]);
+  }, [demoStore, isDemo, refreshKey, version]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useLocations(): QueryResult<Location[]> {
   const { isDemo, demoStore, version } = useDemo();
-  return useMemo(() => {
-    if (isDemo && demoStore) return { data: demoStore.getLocations(), isLoading: false, error: null };
-    return { data: [] as Location[], isLoading: false, error: null };
-  }, [isDemo, demoStore, version]);
+  void version;
+  if (isDemo && demoStore) return { data: demoStore.getLocations(), isLoading: false, error: null };
+  return { data: [] as Location[], isLoading: false, error: null };
 }
 
 export function useMovements(limit?: number): QueryResult<StockMovement[]> {
+  const { isDemo, demoStore, version } = useDemo();
   const [data, setData] = useState<StockMovement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    void version;
     let cancelled = false;
 
     const load = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        const result = await supabaseRepository.getMovements();
+        const result = isDemo && demoStore
+          ? demoStore.getMovements()
+          : await supabaseRepository.getMovements();
         if (!cancelled) {
           const ordered = [...result].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
           setData(limit ? ordered.slice(0, limit) : ordered);
@@ -233,25 +268,29 @@ export function useMovements(limit?: number): QueryResult<StockMovement[]> {
       cancelled = true;
       window.removeEventListener("inventory:items:changed", handleRefresh);
     };
-  }, [limit, refreshKey]);
+  }, [demoStore, isDemo, limit, refreshKey, version]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useStockSummary(): QueryResult<StockSummary> {
+  const { isDemo, demoStore, version } = useDemo();
   const [data, setData] = useState<StockSummary>({ total: 0, inStock: 0, lowStock: 0, outOfStock: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
   useEffect(() => {
+    void version;
     let cancelled = false;
 
     const load = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        const items = await supabaseRepository.getItems();
+        const items = isDemo && demoStore
+          ? demoStore.getItems()
+          : await supabaseRepository.getItems();
         if (!cancelled) {
           const summary = {
             total: items.length,
@@ -282,23 +321,21 @@ export function useStockSummary(): QueryResult<StockSummary> {
       cancelled = true;
       window.removeEventListener("inventory:items:changed", handleRefresh);
     };
-  }, [refreshKey]);
+  }, [demoStore, isDemo, refreshKey, version]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function usePurchaseOrders(): QueryResult<PurchaseOrder[]> {
   const { isDemo, demoStore, version } = useDemo();
-  return useMemo(() => {
-    if (isDemo && demoStore) return { data: [...demoStore.getPurchaseOrders()], isLoading: false, error: null };
-    return { data: [] as PurchaseOrder[], isLoading: false, error: null };
-  }, [isDemo, demoStore, version]);
+  void version;
+  if (isDemo && demoStore) return { data: [...demoStore.getPurchaseOrders()], isLoading: false, error: null };
+  return { data: [] as PurchaseOrder[], isLoading: false, error: null };
 }
 
 export function useRequests(): QueryResult<InventoryRequest[]> {
   const { isDemo, demoStore, version } = useDemo();
-  return useMemo(() => {
-    if (isDemo && demoStore) return { data: [...demoStore.getRequests()], isLoading: false, error: null };
-    return { data: [] as InventoryRequest[], isLoading: false, error: null };
-  }, [isDemo, demoStore, version]);
+  void version;
+  if (isDemo && demoStore) return { data: [...demoStore.getRequests()], isLoading: false, error: null };
+  return { data: [] as InventoryRequest[], isLoading: false, error: null };
 }

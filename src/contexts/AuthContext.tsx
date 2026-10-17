@@ -12,7 +12,7 @@ export type AuthContextType = {
   session: Session | null;
   loading: boolean;
   signInWithEmail: (email: string, password: string) => ReturnType<typeof signInWithEmail>;
-  signUp: (email: string, password: string) => ReturnType<typeof signUpFn>;
+  signUp: (email: string, password: string, fullName?: string) => ReturnType<typeof signUpFn>;
   signOut: () => Promise<void>;
 };
 
@@ -34,9 +34,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    // Subscribe to auth state changes — this is the single source of truth.
-    // onAuthStateChange fires immediately with the current session on mount,
-    // so no separate getSession() call is needed for initialization.
+    // Resolve initial session explicitly and handle potential storage/refresh errors
+    supabase.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (error) {
+          console.error("Failed to restore auth session", error);
+          setSession(null);
+          setUser(null);
+          setLoading(false);
+          return;
+        }
+        setSession(data.session ?? null);
+        setUser(data.session?.user ?? null);
+        setLoading(false);
+      })
+      .catch((err) => {
+        if (!mounted) return;
+        console.error("Unexpected error restoring auth session", err);
+        setSession(null);
+        setUser(null);
+        setLoading(false);
+      });
+
+    // Subscribe to auth state changes — keeps session/user synchronized across sign-in, refresh, and sign-out
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, currentSession) => {
@@ -55,13 +77,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const handleSignInWithEmail = (email: string, password: string) =>
     signInWithEmail(email, password);
 
-  const handleSignUp = (email: string, password: string) => signUpFn(email, password);
+  const handleSignUp = (email: string, password: string, fullName?: string) =>
+    signUpFn(email, password, fullName);
 
   const handleSignOut = async () => {
-    await signOutFn();
-    // local cleanup (Supabase listener will also update state)
-    setUser(null);
-    setSession(null);
+    try {
+      await signOutFn();
+    } finally {
+      // Always clear local session state even if network/server signOut fails
+      setUser(null);
+      setSession(null);
+      setLoading(false);
+    }
   };
 
   return (
@@ -81,3 +108,4 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export default AuthContext;
+

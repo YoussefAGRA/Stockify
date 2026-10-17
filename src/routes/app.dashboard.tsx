@@ -3,6 +3,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Package, CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 import { toast } from "sonner";
 import { MetricCard } from "@/components/dashboard/MetricCard";
+import { PageHeader } from "@/components/ui/page-header";
+import { MetricCardSkeleton } from "@/components/shared/skeletons";
 import { NeedsAttention } from "@/components/dashboard/NeedsAttention";
 import { RecentActivity } from "@/components/dashboard/RecentActivity";
 import { DashboardReorderSection } from "@/components/insights/DashboardReorderSection";
@@ -29,7 +31,7 @@ export const Route = createFileRoute("/app/dashboard")({
 });
 
 function DashboardPage() {
-  const { data: summary } = useStockSummary();
+  const { data: summary, isLoading: summaryLoading } = useStockSummary();
   const { data: items } = useItems();
   const { data: movements } = useMovements();
   const { data: suppliers } = useSuppliers();
@@ -37,15 +39,16 @@ function DashboardPage() {
   useAlertGenerator();
 
   const tour = useOnboarding("dashboard");
+  const { hasCompleted, startTour } = tour;
   
 
   // Auto-start tour on first demo visit
   useEffect(() => {
-    if (isDemo && !tour.hasCompleted) {
-      const timer = setTimeout(() => tour.startTour(), 500);
+    if (isDemo && !hasCompleted) {
+      const timer = setTimeout(() => startTour(), 500);
       return () => clearTimeout(timer);
     }
-  }, [isDemo, tour.hasCompleted]);
+  }, [hasCompleted, isDemo, startTour]);
 
   const handleTourComplete = () => {
     tour.completeTour();
@@ -54,18 +57,19 @@ function DashboardPage() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold text-foreground">Dashboard</h1>
-        <p className="text-sm text-muted-foreground">Welcome back — here's your inventory overview.</p>
-      </div>
+      <PageHeader title="Dashboard" description="Welcome back — here's your inventory overview." />
 
-      <div data-tour="metrics" className="rounded-xl border border-border bg-card p-3 shadow-xs">
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
-          <MetricCard label="Total SKUs" value={summary.total} accentColor="neutral" icon={Package} />
-          <MetricCard label="In stock" value={summary.inStock} accentColor="healthy" icon={CheckCircle2} />
-          <MetricCard label="Low stock" value={summary.lowStock} accentColor="warning" icon={AlertTriangle} />
-          <MetricCard label="Out of stock" value={summary.outOfStock} accentColor="danger" icon={XCircle} />
-        </div>
+      <div data-tour="metrics" className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-busy={summaryLoading}>
+        {summaryLoading ? (
+          Array.from({ length: 4 }).map((_, index) => <MetricCardSkeleton key={index} />)
+        ) : (
+          <>
+            <MetricCard label="Total SKUs" value={summary.total} accentColor="neutral" icon={Package} />
+            <MetricCard label="In stock" value={summary.inStock} accentColor="healthy" icon={CheckCircle2} />
+            <MetricCard label="Low stock" value={summary.lowStock} accentColor="warning" icon={AlertTriangle} />
+            <MetricCard label="Out of stock" value={summary.outOfStock} accentColor="danger" icon={XCircle} />
+          </>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[3fr_2fr]">

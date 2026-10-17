@@ -1,9 +1,12 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Plus, Upload } from "lucide-react";
+import { Plus, SearchX, Upload } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
 import { Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { CSVExportButton, type CSVColumn } from "@/components/data/CSVExportButton";
 import { CSVImportSheet, type ImportField } from "@/components/data/CSVImportSheet";
@@ -33,6 +36,8 @@ import type { Item } from "@/types/inventory";
 import { ItemStatus } from "@/types/inventory";
 import type { ItemFilters } from "@/lib/demo-store";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { ErrorState } from "@/components/shared/AsyncErrorState";
+import { TableSkeleton } from "@/components/shared/skeletons";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
 interface CatalogSearch {
@@ -52,6 +57,7 @@ export const Route = createFileRoute("/app/catalog")({
 function CatalogPage() {
   const { item: itemId, newItem } = Route.useSearch();
   const navigate = useNavigate();
+  const { t } = useTranslation("common");
 
   // Auto-open create form when navigated with newItem param
   useEffect(() => {
@@ -91,15 +97,18 @@ function CatalogPage() {
     return rest;
   }, [filters]);
 
-  const { data: allItems } = useItems(storeFilters);
-  const { data: categories } = useCategories();
-  const { data: suppliers } = useSuppliers();
-  const { data: locations } = useLocations();
+  const { data: allItems, isLoading: itemsLoading, error: itemsError } = useItems(storeFilters);
+  const { data: categories, isLoading: categoriesLoading, error: categoriesError } = useCategories();
+  const { data: suppliers, isLoading: suppliersLoading, error: suppliersError } = useSuppliers();
+  const { data: locations, isLoading: locationsLoading, error: locationsError } = useLocations();
   const createItem = useCreateItem();
   const updateItem = useUpdateItem();
   const deleteItem = useDeleteItem();
   const { can } = usePermissions();
   const { isAdmin } = useRole();
+  const isLoading = itemsLoading || categoriesLoading || suppliersLoading || locationsLoading;
+  const loadError = itemsError || categoriesError || suppliersError || locationsError;
+  const hasActiveFilters = Object.values(filters).some(Boolean);
 
   // Derive detail item from URL search param
   const detailItem = useMemo(() => {
@@ -218,12 +227,11 @@ function CatalogPage() {
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">Product Catalog</h1>
-          <p className="text-sm text-muted-foreground">{items.length} items</p>
-        </div>
-        <div className="flex items-center gap-2">
+      <PageHeader
+        title="Product Catalog"
+        description={`${items.length} items`}
+        actions={
+          <>
           <CSVExportButton
             data={items}
             columns={csvColumns}
@@ -239,21 +247,44 @@ function CatalogPage() {
               <Plus className="h-4 w-4" />New Item
             </Button>
           </PermissionGate>
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <Card className="p-4">
         <CatalogFilters filters={filters} onChange={setFilters} categories={categories} suppliers={suppliers} locations={locations} />
       </Card>
 
       <ErrorBoundary>
-      {allItems.length === 0 ? (
+      {isLoading ? (
+        <Card className="p-5"><TableSkeleton rows={8} columns={6} /></Card>
+      ) : loadError ? (
+        <Card><ErrorState error={loadError} /></Card>
+      ) : allItems.length === 0 && hasActiveFilters ? (
+        <EmptyState
+          icon={SearchX}
+          variant="filtered"
+          title={t("ui.noFilterResults")}
+          description={t("ui.clearFilters")}
+          actionLabel={t("ui.clearFilters")}
+          onAction={() => setFilters({})}
+        />
+      ) : allItems.length === 0 ? (
         <EmptyState
           icon={Package}
           title="No items in your inventory yet"
           description="Start building your catalog by adding your first product or item."
           actionLabel={can("create_item") ? "Add First Item" : undefined}
           onAction={can("create_item") ? openCreate : undefined}
+        />
+      ) : items.length === 0 && hasActiveFilters ? (
+        <EmptyState
+          icon={SearchX}
+          variant="filtered"
+          title={t("ui.noFilterResults")}
+          description={t("ui.clearFilters")}
+          actionLabel={t("ui.clearFilters")}
+          onAction={() => setFilters({})}
         />
       ) : (
         <CatalogTable
@@ -313,14 +344,15 @@ function CatalogPage() {
       </AlertDialog>
 
       <PermissionGate permission="create_item">
-        <button
+        <IconButton
           type="button"
           onClick={openCreate}
-          className="fixed bottom-6 right-6 z-40 flex h-14 w-14 items-center justify-center rounded-full bg-amber-accent shadow-lg transition-transform hover:scale-105 sm:hidden"
-          aria-label="New Item"
+          size="lg"
+          className="fixed bottom-20 end-4 z-40 rounded-full bg-primary text-primary-foreground shadow-lg hover:bg-primary-hover sm:hidden"
+          label="New Item"
         >
           <Plus className="h-6 w-6" />
-        </button>
+        </IconButton>
       </PermissionGate>
 
       <PermissionGate permission="edit_item">

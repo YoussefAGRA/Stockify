@@ -3,6 +3,7 @@ import { useDemo } from "@/hooks/useDemo";
 import { useRole } from "@/hooks/useRole";
 import { X, ChevronDown } from "lucide-react";
 import type { UserRoleType } from "@/lib/roles";
+import { useTranslation } from "react-i18next";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -10,20 +11,21 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const roles: { value: UserRoleType; label: string }[] = [
-  { value: "admin", label: "Admin" },
-  { value: "manager", label: "Manager" },
-  { value: "requestor", label: "Requestor" },
+const roles: { value: UserRoleType; labelKey: string }[] = [
+  { value: "admin", labelKey: "admin" },
+  { value: "manager", labelKey: "manager" },
+  { value: "requestor", labelKey: "requestor" },
 ];
 
 export function DemoBanner() {
+  const { t } = useTranslation("common");
   const { isDemo } = useDemo();
   const { role, setDemoRole } = useRole();
   const [dismissed, setDismissed] = useState(false);
 
   if (!isDemo || dismissed) return null;
 
-  const currentLabel = roles.find((r) => r.value === role)?.label ?? "Admin";
+  const currentLabel = t(`navigation.${roles.find((r) => r.value === role)?.labelKey ?? "admin"}`);
 
   return (
     <div className="sticky top-0 z-50 flex h-10 w-full items-center justify-between bg-primary px-3 text-sm font-medium text-primary-foreground">
@@ -32,8 +34,8 @@ export function DemoBanner() {
 
       {/* Centred content */}
       <div className="flex items-center gap-1.5">
-        <span className="hidden sm:inline">Exploring as</span>
-        <span className="sm:hidden">As</span>
+        <span className="hidden sm:inline">{t("navigation.exploringAs")}</span>
+        <span className="sm:hidden">{t("navigation.as")}</span>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -52,14 +54,14 @@ export function DemoBanner() {
                 onClick={() => setDemoRole(r.value)}
                 className={role === r.value ? "font-semibold" : ""}
               >
-                {r.label}
+                {t(`navigation.${r.labelKey}`)}
               </DropdownMenuItem>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
 
         <span className="hidden sm:inline text-primary-foreground/70">
-          · data resets each session
+          · {t("navigation.dataResets")}
         </span>
       </div>
 
@@ -67,7 +69,7 @@ export function DemoBanner() {
         type="button"
         onClick={() => setDismissed(true)}
         className="w-8 shrink-0 flex items-center justify-center rounded p-0.5 transition-colors hover:bg-primary-foreground/20"
-        aria-label="Dismiss demo banner"
+        aria-label={t("navigation.dismissDemoBanner")}
       >
         <X className="h-3.5 w-3.5" />
       </button>

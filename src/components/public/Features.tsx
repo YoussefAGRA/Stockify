@@ -1,4 +1,3 @@
-import { ArrowRight } from "lucide-react";
 import { mainFeatures } from "@/data/landing";
 import { useTranslation } from "react-i18next";
 
@@ -6,7 +5,7 @@ export function Features() {
   const { t } = useTranslation("marketing");
   
   return (
-    <section id="features" className="bg-muted/30 px-4 py-24 sm:py-32">
+    <section id="features" className="scroll-mt-20 bg-muted/30 px-4 py-24 sm:py-32">
       <div className="mx-auto max-w-7xl">
         <div className="text-center max-w-3xl mx-auto mb-16">
           <span className="inline-flex rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary mb-4">
@@ -30,10 +29,6 @@ export function Features() {
               <p className="mb-6 flex-1 text-muted-foreground leading-relaxed">
                 {t(`features.items.${feature.id}.description`)}
               </p>
-              <a href={feature.link} className="inline-flex items-center text-sm font-medium text-primary hover:underline">
-                {t("features.learnMore")}
-                <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1 rtl:mr-1 rtl:ml-0" />
-              </a>
             </div>
           ))}
         </div>

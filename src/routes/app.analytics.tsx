@@ -5,6 +5,7 @@ import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { subDays } from "date-fns";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useRole } from "@/hooks/useRole";
 import { useItems, useCategories, useSuppliers, useLocations, useMovements, usePurchaseOrders } from "@/hooks/useInventoryData";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,8 @@ import { StockStatusChart } from "@/components/analytics/StockStatusChart";
 import { MovementTrendsChart } from "@/components/analytics/MovementTrendsChart";
 import { TurnoverAnalysis } from "@/components/analytics/TurnoverAnalysis";
 import { AnalyticsFilters, type AnalyticsFilterValues } from "@/components/analytics/AnalyticsFilters";
-import { SupplierScoreCards, computeMetrics } from "@/components/analytics/SupplierScoreCards";
+import { SupplierScoreCards } from "@/components/analytics/SupplierScoreCards";
+import { computeSupplierMetrics } from "@/lib/analytics/supplier-metrics";
 import { SpendBySupplierChart } from "@/components/analytics/SpendBySupplierChart";
 import { CostByCategoryChart } from "@/components/analytics/CostByCategoryChart";
 import { CostTrendChart } from "@/components/analytics/CostTrendChart";
@@ -29,14 +31,15 @@ export const Route = createFileRoute("/app/analytics")({
 
 function AnalyticsPage() {
   const { can } = usePermissions();
+  const { loading: roleLoading } = useRole();
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (!can("view_analytics")) {
+    if (!roleLoading && !can("view_analytics")) {
       toast.error("Access denied");
-      navigate({ to: "/app/dashboard" });
+      navigate({ to: "/app/dashboard", replace: true });
     }
-  }, [can, navigate]);
+  }, [can, navigate, roleLoading]);
 
   const [tab, setTab] = useState("stock");
   const [filters, setFilters] = useState<AnalyticsFilterValues>({ categoryId: null, supplierId: null, locationId: null, days: 30 });
@@ -79,7 +82,7 @@ function AnalyticsPage() {
   };
 
   const handleExportSupplier = () => {
-    const metrics = computeMetrics(suppliers, purchaseOrders);
+    const metrics = computeSupplierMetrics(suppliers, purchaseOrders);
     if (metrics.length === 0) { toast.error("No data to export"); return; }
     const rows: string[] = ["Section,Name,Total POs,Avg Lead Time (days),On-Time Rate (%),Fulfillment Accuracy (%)"];
     metrics.forEach((m) => rows.push(`Supplier,${m.supplier.name},${m.totalPOs},${m.avgLeadTime},${m.onTimeRate},${m.fulfillmentAccuracy}`));
@@ -93,7 +96,7 @@ function AnalyticsPage() {
     downloadCsv(rows.join("\n"), "stackwise-supplier-report");
   };
 
-  if (!can("view_analytics")) return null;
+  if (roleLoading || !can("view_analytics")) return null;
 
   return (
     <div className="mx-auto max-w-[1400px] space-y-6">

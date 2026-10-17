@@ -22,6 +22,7 @@ import { useUpdateItem } from "@/hooks/useInventoryMutations";
 import { analyzeAllItems, type ReorderAnalysis } from "@/lib/reorder-engine";
 import { analyzeMovements, type AnomalySeverity, type AnomalyType } from "@/lib/anomaly-engine";
 import { usePermissions } from "@/hooks/usePermissions";
+import { useRole } from "@/hooks/useRole";
 import { subDays } from "date-fns";
 
 export const Route = createFileRoute("/app/ai-insights")({
@@ -38,8 +39,9 @@ type AnomalySeverityFilter = "all" | "warning" | "critical";
 type AnomalyTypeFilter = "all" | "quantity_spike" | "frequent_adjustments" | "unusual_timing";
 
 function AiInsightsPage() {
-  const { demoStore } = useDemo();
+  const { demoStore, version } = useDemo();
   const { can } = usePermissions();
+  const { loading: roleLoading } = useRole();
   const updateItem = useUpdateItem();
 
   const [urgency, setUrgency] = useState<UrgencyFilter>("all");
@@ -50,23 +52,23 @@ function AiInsightsPage() {
   const [showDismissed, setShowDismissed] = useState(false);
   const [dismissedIds, setDismissedIds] = useState<Set<string>>(new Set());
 
-  const items = demoStore?.getItems() ?? [];
-  const movements = demoStore?.getMovements() ?? [];
-  const suppliers = demoStore?.getSuppliers() ?? [];
-
-  const allAnalyses = useMemo(
-    () => analyzeAllItems(items, movements, suppliers),
-    [items, movements, suppliers],
-  );
-
-  // Anomaly detection
-  const allAnomalies = useMemo(() => {
+  const { items, movements, allAnalyses, allAnomalies, itemMap } = useMemo(() => {
+    // `version` invalidates snapshots after mutable demo-store updates.
+    void version;
+    const itemsSnapshot = demoStore?.getItems() ?? [];
+    const movementsSnapshot = demoStore?.getMovements() ?? [];
+    const suppliersSnapshot = demoStore?.getSuppliers() ?? [];
     const cutoff = subDays(new Date(), 90);
-    const recent = movements.filter((m) => new Date(m.createdAt) >= cutoff);
-    return analyzeMovements(recent);
-  }, [movements]);
+    const recentMovements = movementsSnapshot.filter((movement) => new Date(movement.createdAt) >= cutoff);
 
-  const itemMap = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+    return {
+      items: itemsSnapshot,
+      movements: movementsSnapshot,
+      allAnalyses: analyzeAllItems(itemsSnapshot, movementsSnapshot, suppliersSnapshot),
+      allAnomalies: analyzeMovements(recentMovements),
+      itemMap: new Map(itemsSnapshot.map((item) => [item.id, item])),
+    };
+  }, [demoStore, version]);
 
   const filteredAnomalies = useMemo(() => {
     let result = [...allAnomalies];
@@ -103,6 +105,8 @@ function AiInsightsPage() {
 
     return result;
   }, [allAnalyses, urgency, confidence, sortBy]);
+
+  if (roleLoading) return null;
 
   if (!can("view_analytics")) {
     return (

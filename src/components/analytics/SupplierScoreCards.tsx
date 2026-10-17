@@ -3,7 +3,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { Package, Clock, CheckCircle, Target } from "lucide-react";
 import type { PurchaseOrder, Supplier } from "@/types/inventory";
-import { OrderStatus } from "@/types/inventory";
+import { computeSupplierMetrics } from "@/lib/analytics/supplier-metrics";
 
 interface Props {
   suppliers: Supplier[];
@@ -16,55 +16,11 @@ function rateColor(rate: number) {
   return "text-red-600 dark:text-red-400";
 }
 
-interface SupplierMetrics {
-  supplier: Supplier;
-  totalPOs: number;
-  avgLeadTime: number;
-  onTimeRate: number;
-  fulfillmentAccuracy: number;
-}
-
-function computeMetrics(suppliers: Supplier[], pos: PurchaseOrder[]): SupplierMetrics[] {
-  return suppliers
-    .map((supplier) => {
-      const supplierPOs = pos.filter((po) => po.supplierId === supplier.id);
-      if (supplierPOs.length === 0) return null;
-
-      const receivedPOs = supplierPOs.filter(
-        (po) => po.status === OrderStatus.Received || po.status === OrderStatus.Partial
-      );
-
-      // Avg lead time: days between createdAt and updatedAt for received POs
-      const leadTimes = receivedPOs.map((po) => {
-        const created = new Date(po.createdAt).getTime();
-        const updated = new Date(po.updatedAt).getTime();
-        return Math.max(1, Math.round((updated - created) / 86400000));
-      });
-      const avgLeadTime = leadTimes.length > 0 ? Math.round(leadTimes.reduce((a, b) => a + b, 0) / leadTimes.length) : 0;
-
-      // On-time rate: POs received by expected delivery
-      const withExpected = receivedPOs.filter((po) => po.expectedDelivery);
-      const onTime = withExpected.filter((po) => new Date(po.updatedAt) <= new Date(po.expectedDelivery!));
-      const onTimeRate = withExpected.length > 0 ? Math.round((onTime.length / withExpected.length) * 100) : 100;
-
-      // Fulfillment accuracy: % of line items received at ordered qty
-      let totalLines = 0;
-      let accurateLines = 0;
-      receivedPOs.forEach((po) => {
-        po.items.forEach((li) => {
-          totalLines++;
-          if (li.quantityReceived >= li.quantityOrdered) accurateLines++;
-        });
-      });
-      const fulfillmentAccuracy = totalLines > 0 ? Math.round((accurateLines / totalLines) * 100) : 100;
-
-      return { supplier, totalPOs: supplierPOs.length, avgLeadTime, onTimeRate, fulfillmentAccuracy };
-    })
-    .filter(Boolean) as SupplierMetrics[];
-}
-
 export function SupplierScoreCards({ suppliers, purchaseOrders }: Props) {
-  const metrics = useMemo(() => computeMetrics(suppliers, purchaseOrders), [suppliers, purchaseOrders]);
+  const metrics = useMemo(
+    () => computeSupplierMetrics(suppliers, purchaseOrders),
+    [suppliers, purchaseOrders],
+  );
 
   if (metrics.length === 0) {
     return <EmptyState icon={Package} title="No supplier data" description="No suppliers have purchase orders yet." />;
@@ -100,5 +56,3 @@ export function SupplierScoreCards({ suppliers, purchaseOrders }: Props) {
     </div>
   );
 }
-
-export { computeMetrics, type SupplierMetrics };

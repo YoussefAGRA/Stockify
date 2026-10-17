@@ -4,7 +4,9 @@ import { toast } from "sonner";
 import { useCategories, useItems } from "@/hooks/useInventoryData";
 import { useCreateCategory, useUpdateCategory, useDeleteCategory } from "@/hooks/useInventoryMutations";
 import { z } from "zod";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -20,6 +22,7 @@ import {
 } from "@/components/ui/alert-dialog";
 
 export function CategoryManager() {
+  const { t } = useTranslation("common");
   const { data: categories } = useCategories();
   const { data: items } = useItems();
   const createCat = useCreateCategory();
@@ -116,8 +119,8 @@ export function CategoryManager() {
             <Input ref={addRef} value={newName} onChange={(e) => { setNewName(e.target.value); setInlineError(""); }}
               onKeyDown={(e) => { if (e.key === "Enter") handleAdd(); if (e.key === "Escape") { setAdding(false); setInlineError(""); } }}
               placeholder="Category name…" className="h-8 text-sm" />
-            <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={handleAdd}><Check className="h-4 w-4" /></Button>
-            <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => { setAdding(false); setInlineError(""); }}><X className="h-4 w-4" /></Button>
+            <IconButton size="sm" variant="ghost" label={t("ui.saveCategory")} onClick={handleAdd}><Check className="h-4 w-4" /></IconButton>
+            <IconButton size="sm" variant="ghost" label={t("ui.cancelCategoryCreation")} onClick={() => { setAdding(false); setInlineError(""); }}><X className="h-4 w-4" /></IconButton>
           </div>
         )}
         {inlineError && adding && <p className="px-3 pb-2 text-xs text-destructive">{inlineError}</p>}
@@ -133,8 +136,8 @@ export function CategoryManager() {
                   <Input ref={editRef} value={editName} onChange={(e) => { setEditName(e.target.value); setInlineError(""); }}
                     onKeyDown={(e) => { if (e.key === "Enter") handleRename(); if (e.key === "Escape") { setEditingId(null); setInlineError(""); } }}
                     className="h-8 text-sm" />
-                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={handleRename}><Check className="h-4 w-4" /></Button>
-                  <Button size="icon" variant="ghost" className="h-8 w-8 shrink-0" onClick={() => { setEditingId(null); setInlineError(""); }}><X className="h-4 w-4" /></Button>
+                  <IconButton size="sm" variant="ghost" label={t("ui.saveCategoryName")} onClick={handleRename}><Check className="h-4 w-4" /></IconButton>
+                  <IconButton size="sm" variant="ghost" label={t("ui.cancelCategoryEdit")} onClick={() => { setEditingId(null); setInlineError(""); }}><X className="h-4 w-4" /></IconButton>
                   {inlineError && <span className="text-xs text-destructive">{inlineError}</span>}
                 </div>
               ) : (
@@ -144,12 +147,12 @@ export function CategoryManager() {
                     <Badge variant="secondary" className="text-xs">{count} item{count !== 1 && "s"}</Badge>
                   </div>
                   <div className="flex items-center gap-1">
-                    <Button size="icon" variant="ghost" className="h-7 w-7" onClick={() => { setEditingId(cat.id); setEditName(cat.name); setInlineError(""); }}>
+                    <IconButton size="sm" variant="ghost" label={t("ui.editNamed", { name: cat.name })} onClick={() => { setEditingId(cat.id); setEditName(cat.name); setInlineError(""); }}>
                       <Pencil className="h-3.5 w-3.5" />
-                    </Button>
-                    <Button size="icon" variant="ghost" className="h-7 w-7 text-destructive" onClick={() => setDeleteTarget({ id: cat.id, name: cat.name, itemCount: count })}>
+                    </IconButton>
+                    <IconButton size="sm" variant="ghost" label={t("ui.deleteNamed", { name: cat.name })} className="text-destructive" onClick={() => setDeleteTarget({ id: cat.id, name: cat.name, itemCount: count })}>
                       <Trash2 className="h-3.5 w-3.5" />
-                    </Button>
+                    </IconButton>
                   </div>
                 </>
               )}

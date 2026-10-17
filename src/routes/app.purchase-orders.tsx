@@ -27,6 +27,7 @@ import { EMPTY_PO_FILTERS } from "@/components/purchase-orders/po-filter-types";
 
 interface POSearch {
   po?: string;
+  newPo?: "true";
 }
 
 export const Route = createFileRoute("/app/purchase-orders")({
@@ -34,11 +35,12 @@ export const Route = createFileRoute("/app/purchase-orders")({
   head: () => ({ meta: [{ title: "Purchase Orders — Stockify" }] }),
   validateSearch: (search: Record<string, unknown>): POSearch => ({
     po: typeof search.po === "string" ? search.po : undefined,
+    newPo: search.newPo === "true" ? "true" : undefined,
   }),
 });
 
 function PurchaseOrdersPage() {
-  const { po: poParam } = Route.useSearch();
+  const { po: poParam, newPo } = Route.useSearch();
   const { data: purchaseOrders } = usePurchaseOrders();
   const { data: suppliers } = useSuppliers();
   const { data: catalogItems } = useItems();
@@ -58,6 +60,13 @@ function PurchaseOrdersPage() {
   const [detailPO, setDetailPO] = useState<PurchaseOrder | null>(null);
   const [receiveOpen, setReceiveOpen] = useState(false);
   const [receivePO, setReceivePO] = useState<PurchaseOrder | null>(null);
+
+  useEffect(() => {
+    if (newPo === "true" && canManagePOs) {
+      setEditPO(null);
+      setFormOpen(true);
+    }
+  }, [canManagePOs, newPo]);
 
   // Open detail from URL param
   useEffect(() => {

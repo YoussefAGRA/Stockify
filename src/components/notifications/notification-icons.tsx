@@ -1,4 +1,4 @@
-import { Package, ShoppingCart, ClipboardList, AlertTriangle, Info, X } from "lucide-react";
+import { Package, ShoppingCart, ClipboardList, AlertTriangle, Info } from "lucide-react";
 import type { NotificationType } from "@/types/inventory";
 import { cn } from "@/lib/utils";
 
@@ -11,9 +11,7 @@ const ICON_MAP: Record<NotificationType, { icon: React.ReactNode; color: string 
   system: { icon: <Info className="h-4 w-4" />, color: "text-muted-foreground" },
 };
 
-export function getNotificationIcon(type: NotificationType) {
+export function NotificationIcon({ type }: { type: NotificationType }) {
   const entry = ICON_MAP[type] ?? ICON_MAP.system;
   return <span className={cn("shrink-0", entry.color)}>{entry.icon}</span>;
 }
-
-export { X };

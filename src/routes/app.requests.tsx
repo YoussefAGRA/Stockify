@@ -31,11 +31,17 @@ import { EMPTY_REQUEST_FILTERS } from "@/components/requests/request-filter-type
 import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 
+interface RequestsSearch {
+  request?: string;
+  newRequest?: "true";
+}
+
 export const Route = createFileRoute("/app/requests")({
   component: RequestsPage,
   head: () => ({ meta: [{ title: "Requests — Stockify" }] }),
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): RequestsSearch => ({
     request: (search.request as string) || undefined,
+    newRequest: search.newRequest === "true" ? "true" : undefined,
   }),
 });
 
@@ -60,7 +66,7 @@ function RequestsPage() {
   const { can } = usePermissions();
   const { demoStore, bumpVersion } = useDemo();
   const navigate = useNavigate();
-  const { request: requestParam } = Route.useSearch();
+  const { request: requestParam, newRequest } = Route.useSearch();
   const isManagerOrAdmin = role === "admin" || role === "manager";
   const canApproveReq = can("approve_request");
   const [formOpen, setFormOpen] = useState(false);
@@ -68,6 +74,10 @@ function RequestsPage() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailRequest, setDetailRequest] = useState<InventoryRequest | null>(null);
   const [cancelTarget, setCancelTarget] = useState<InventoryRequest | null>(null);
+
+  useEffect(() => {
+    if (newRequest === "true") setFormOpen(true);
+  }, [newRequest]);
 
   // Open detail from URL param on load
   useEffect(() => {

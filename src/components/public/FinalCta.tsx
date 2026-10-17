@@ -1,10 +1,8 @@
 import { ArrowRight } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { useDemo } from "@/hooks/useDemo";
 import { useTranslation } from "react-i18next";
 
-export function FinalCta() {
-  const { enterDemoMode } = useDemo();
+export function FinalCta({ onTryDemo }: { onTryDemo: () => void }) {
   const { t } = useTranslation("marketing");
 
   return (
@@ -48,7 +46,7 @@ export function FinalCta() {
           </Link>
           <button
             type="button"
-            onClick={enterDemoMode}
+            onClick={onTryDemo}
             className="group inline-flex w-full sm:w-auto items-center justify-center rounded-xl border border-primary-foreground/30 px-8 py-3.5 text-base font-semibold text-primary-foreground shadow-sm transition-all hover:bg-primary-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-background"
           >
             {t("hero.viewDemo")}

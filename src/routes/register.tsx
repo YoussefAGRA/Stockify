@@ -86,7 +86,7 @@ function RegisterPage() {
 
     try {
       saveRegisterFormDraft({ fullName });
-      const data = await signUp(email, password);
+      const data = await signUp(email, password, fullName);
       
       // Cross-browser verification tracking
       if (data.user?.id) {
@@ -310,7 +310,7 @@ function RegisterPage() {
                   />
                   <Label htmlFor="terms" className="text-sm font-normal text-muted-foreground leading-snug">
                     <Trans i18nKey="register.termsText" ns="auth">
-                      I agree to the <a href="#" className="text-primary hover:underline">Terms of Service</a> and <a href="#" className="text-primary hover:underline">Privacy Policy</a>.
+                      I agree to the <span className="font-medium text-foreground">Terms of Service</span> and <span className="font-medium text-foreground">Privacy Policy</span>.
                     </Trans>
                   </Label>
                 </div>

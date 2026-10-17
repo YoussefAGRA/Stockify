@@ -15,11 +15,17 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
 import type { StockMovement } from "@/types/inventory";
 
+interface MovementSearch {
+  item?: string;
+  newMovement?: "true";
+}
+
 export const Route = createFileRoute("/app/movements")({
   component: MovementsPage,
   head: () => ({ meta: [{ title: "Movements — Stockify" }] }),
-  validateSearch: (search: Record<string, unknown>) => ({
+  validateSearch: (search: Record<string, unknown>): MovementSearch => ({
     item: typeof search.item === "string" ? search.item : undefined,
+    newMovement: search.newMovement === "true" ? "true" : undefined,
   }),
 });
 
@@ -42,7 +48,7 @@ function applyFilters(movements: StockMovement[], f: MovementFilters): StockMove
 }
 
 function MovementsPage() {
-  const { item: itemParam } = Route.useSearch();
+  const { item: itemParam, newMovement } = Route.useSearch();
   const [filters, setFilters] = useState<MovementFilters>(EMPTY_MOVEMENT_FILTERS);
   const [formOpen, setFormOpen] = useState(false);
   const { data: movements } = useMovements();
@@ -55,6 +61,10 @@ function MovementsPage() {
       setFilters((prev) => ({ ...prev, itemId: itemParam }));
     }
   }, [itemParam]);
+
+  useEffect(() => {
+    if (newMovement === "true") setFormOpen(true);
+  }, [newMovement]);
 
   const itemNameMap = useMemo(
     () => new Map(items.map((i) => [i.id, i.name])),

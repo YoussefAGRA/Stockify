@@ -1,4 +1,13 @@
 {
+  "nav": {
+    "product": "Product",
+    "features": "Features",
+    "pricing": "Pricing",
+    "faq": "FAQ",
+    "signIn": "Sign in",
+    "openMenu": "Open navigation menu",
+    "mobileTitle": "Navigation"
+  },
   "hero": {
     "badge": "Inventory management for growing teams",
     "title1": "Take control of your inventory.",
@@ -105,6 +114,7 @@
     "features": "Features",
     "demo": "Demo",
     "pricing": "Pricing",
+    "faq": "FAQ",
     "roadmap": "Roadmap",
     "solutions": "Solutions",
     "retail": "Retail",

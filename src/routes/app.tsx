@@ -8,40 +8,48 @@ import { BottomNav } from "@/components/layout/BottomNav";
 import { ShortcutsHelpDialog } from "@/components/command/ShortcutsHelpDialog";
 import { PageTransition } from "@/components/shared/PageTransition";
 import { useAuth } from "@/hooks/useAuth";
+import { useDemo } from "@/hooks/useDemo";
 import { useRole } from "@/hooks/useRole";
 import { useKeyboardShortcuts } from "@/hooks/useKeyboardShortcuts";
 import { canAccessRoute } from "@/lib/route-guard";
 import { toast } from "sonner";
+import { useTranslation } from "react-i18next";
 
 export const Route = createFileRoute("/app")({
   component: AppLayout,
 });
 
 function AppLayout() {
-  const { user, loading } = useAuth();
-  const { role } = useRole();
+  const { t } = useTranslation("common");
+  const { user, loading: authLoading } = useAuth();
+  const { isDemo } = useDemo();
+  const { role, loading: roleLoading } = useRole();
   const navigate = useNavigate();
   const location = useLocation();
   const [helpOpen, setHelpOpen] = useState(false);
 
+  const isAuthenticatedOrDemo = Boolean(user) || isDemo;
+  const isAuthOrRoleLoading = !isDemo && (authLoading || (Boolean(user) && roleLoading));
+  const hasRouteAccess = canAccessRoute(location.pathname, role);
+
   // Global keyboard shortcuts
   useKeyboardShortcuts({ onHelpOpen: () => setHelpOpen(true) });
 
-  // Role-based route guard
+  // Role-based route guard (waits until session and role resolution complete)
   useEffect(() => {
-    if (!canAccessRoute(location.pathname, role)) {
-      toast.error("You don't have permission to access that page.");
-      navigate({ to: "/app/dashboard" });
+    if (!isAuthOrRoleLoading && isAuthenticatedOrDemo && !hasRouteAccess) {
+      toast.error(t("navigation.accessDenied"));
+      navigate({ to: "/app/dashboard", replace: true });
     }
-  }, [location.pathname, role, navigate]);
+  }, [hasRouteAccess, isAuthOrRoleLoading, isAuthenticatedOrDemo, location.pathname, navigate, t]);
 
   useEffect(() => {
-    if (!loading && !user) {
-      navigate({ to: "/" });
+    if (!authLoading && !user && !isDemo) {
+      navigate({ to: "/", replace: true });
     }
-  }, [loading, user, navigate]);
+  }, [authLoading, isDemo, user, navigate]);
 
-  if (loading || !user) {
+  if (isAuthOrRoleLoading || (!isDemo && !user) || !hasRouteAccess) {
     return (
       <div className="flex h-screen items-center justify-center bg-background">
         <div className="h-6 w-6 animate-spin rounded-full border-2 border-muted-foreground/30 border-t-muted-foreground" />

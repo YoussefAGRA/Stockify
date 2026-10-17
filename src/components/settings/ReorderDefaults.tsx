@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { useDemo } from "@/hooks/useDemo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 const FACTORY = { reorderPoint: 10, leadTimeDays: 7, safetyMultiplier: 1.5, orderQuantity: 25 };
@@ -11,11 +11,14 @@ const FACTORY = { reorderPoint: 10, leadTimeDays: 7, safetyMultiplier: 1.5, orde
 export function ReorderDefaults() {
   const { demoStore, bumpVersion } = useDemo();
   const stored = demoStore?.getReorderDefaults() ?? FACTORY;
+  const { leadTimeDays, orderQuantity, reorderPoint, safetyMultiplier } = stored;
 
   const [values, setValues] = useState(stored);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => { setValues(stored); }, [demoStore]);
+  useEffect(() => {
+    setValues({ leadTimeDays, orderQuantity, reorderPoint, safetyMultiplier });
+  }, [leadTimeDays, orderQuantity, reorderPoint, safetyMultiplier]);
 
   const set = (key: keyof typeof values, v: string) => {
     setValues((prev) => ({ ...prev, [key]: Number(v) || 0 }));
@@ -46,25 +49,25 @@ export function ReorderDefaults() {
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>Default Reorder Point</Label>
-            <Input type="number" min={0} value={values.reorderPoint} onChange={(e) => set("reorderPoint", e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Default Lead Time (days)</Label>
-            <Input type="number" min={1} value={values.leadTimeDays} onChange={(e) => set("leadTimeDays", e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Safety Stock Multiplier</Label>
-            <Input type="number" min={1} step={0.1} value={values.safetyMultiplier} onChange={(e) => set("safetyMultiplier", e.target.value)} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Default Order Quantity</Label>
-            <Input type="number" min={1} value={values.orderQuantity} onChange={(e) => set("orderQuantity", e.target.value)} />
-          </div>
+          <Field>
+            <FieldLabel htmlFor="default-reorder-point">Default Reorder Point</FieldLabel>
+            <Input id="default-reorder-point" type="number" min={0} value={values.reorderPoint} onChange={(e) => set("reorderPoint", e.target.value)} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="default-lead-time">Default Lead Time (days)</FieldLabel>
+            <Input id="default-lead-time" type="number" min={1} value={values.leadTimeDays} onChange={(e) => set("leadTimeDays", e.target.value)} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="safety-stock-multiplier">Safety Stock Multiplier</FieldLabel>
+            <Input id="safety-stock-multiplier" type="number" min={1} step={0.1} value={values.safetyMultiplier} onChange={(e) => set("safetyMultiplier", e.target.value)} />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="default-order-quantity">Default Order Quantity</FieldLabel>
+            <Input id="default-order-quantity" type="number" min={1} value={values.orderQuantity} onChange={(e) => set("orderQuantity", e.target.value)} />
+          </Field>
         </div>
         <div className="flex items-center gap-3 pt-2">
-          <Button onClick={handleSave} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+          <Button onClick={handleSave} loading={saving}>Save</Button>
           <Button variant="ghost" onClick={handleReset}>Reset to Defaults</Button>
         </div>
       </CardContent>

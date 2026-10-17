@@ -14,61 +14,62 @@ import {
   HelpCircle,
 } from "lucide-react";
 import { Link, useLocation } from "@tanstack/react-router";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { useRole } from "@/hooks/useRole";
 import type { RolePermissions } from "@/lib/roles";
 
 interface NavItem {
-  label: string;
+  labelKey: string;
   href: string;
   icon: React.ComponentType<{ className?: string }>;
   permKey?: keyof RolePermissions;
 }
 
 interface NavGroup {
-  label: string;
+  labelKey: string;
   items: NavItem[];
   permKey?: keyof RolePermissions;
 }
 
 const navGroups: NavGroup[] = [
   {
-    label: "Operations",
+    labelKey: "operations",
     items: [
-      { label: "Dashboard", href: "/app/dashboard", icon: LayoutDashboard },
-      { label: "Catalog", href: "/app/catalog", icon: Package },
-      { label: "Movements", href: "/app/movements", icon: ArrowLeftRight, permKey: "canLogMovements" },
-      { label: "Locations", href: "/app/locations", icon: MapPin },
+      { labelKey: "dashboard", href: "/app/dashboard", icon: LayoutDashboard },
+      { labelKey: "catalog", href: "/app/catalog", icon: Package },
+      { labelKey: "movements", href: "/app/movements", icon: ArrowLeftRight, permKey: "canLogMovements" },
+      { labelKey: "locations", href: "/app/locations", icon: MapPin },
     ],
   },
   {
-    label: "Procurement",
+    labelKey: "procurement",
     permKey: "canManagePOs",
     items: [
-      { label: "Suppliers", href: "/app/suppliers", icon: Truck },
-      { label: "Purchase orders", href: "/app/purchase-orders", icon: ClipboardList },
+      { labelKey: "suppliers", href: "/app/suppliers", icon: Truck },
+      { labelKey: "purchaseOrders", href: "/app/purchase-orders", icon: ClipboardList },
     ],
   },
   {
-    label: "Intelligence",
+    labelKey: "intelligence",
     permKey: "canViewAnalytics",
     items: [
-      { label: "Analytics", href: "/app/analytics", icon: BarChart3 },
-      { label: "AI insights", href: "/app/ai-insights", icon: Sparkles },
+      { labelKey: "analytics", href: "/app/analytics", icon: BarChart3 },
+      { labelKey: "aiInsights", href: "/app/ai-insights", icon: Sparkles },
     ],
   },
   {
-    label: "Admin",
+    labelKey: "admin",
     permKey: "canAccessSettings",
     items: [
-      { label: "Settings", href: "/app/settings", icon: Settings },
+      { labelKey: "settings", href: "/app/settings", icon: Settings },
     ],
   },
 ];
 
 const standaloneLinks: NavItem[] = [
-  { label: "Requests", href: "/app/requests", icon: Inbox },
-  { label: "Help", href: "/app/help", icon: HelpCircle },
+  { labelKey: "requests", href: "/app/requests", icon: Inbox },
+  { labelKey: "help", href: "/app/help", icon: HelpCircle },
 ];
 
 interface SidebarProps {
@@ -76,6 +77,7 @@ interface SidebarProps {
 }
 
 export function Sidebar({ onNavigate }: SidebarProps) {
+  const { t } = useTranslation("common");
   const location = useLocation();
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
   const { permissions } = useRole();
@@ -84,7 +86,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
     setCollapsed((prev) => ({ ...prev, [label]: !prev[label] }));
   };
 
-  const isActive = (href: string) => location.pathname === href;
+  const isActive = (href: string) => location.pathname === href || location.pathname.startsWith(`${href}/`);
 
   const visibleGroups = navGroups
     .filter((g) => !g.permKey || permissions[g.permKey])
@@ -103,17 +105,18 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
       <div className="flex-1 overflow-y-auto px-3 py-2">
         {visibleGroups.map((group, idx) => {
-          const isCollapsed = collapsed[group.label] ?? false;
+          const isCollapsed = collapsed[group.labelKey] ?? false;
           return (
-            <div key={group.label}>
+            <div key={group.labelKey}>
               {idx > 0 && <div className="mx-2 my-2 border-t border-sidebar-border" />}
               <button
                 type="button"
-                onClick={() => toggleGroup(group.label)}
-                className="flex w-full items-center gap-1 px-2 py-1.5 text-[11px] font-semibold uppercase tracking-widest text-sidebar-foreground/50 hover:text-sidebar-foreground/80 transition-colors"
+                onClick={() => toggleGroup(group.labelKey)}
+                className="flex w-full items-center gap-1 rounded-md px-2 py-1.5 text-xs font-semibold uppercase tracking-wider text-sidebar-foreground/55 transition-colors hover:text-sidebar-foreground/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
+                aria-expanded={!isCollapsed}
               >
                 <ChevronRight className={cn("h-3 w-3 transition-transform duration-150", !isCollapsed && "rotate-90")} />
-                {group.label}
+                {t(`navigation.${group.labelKey}`)}
               </button>
 
               {!isCollapsed && (
@@ -123,6 +126,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                       key={item.href}
                       to={item.href}
                       onClick={onNavigate}
+                      aria-current={isActive(item.href) ? "page" : undefined}
                       className={cn(
                         "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                         isActive(item.href)
@@ -131,7 +135,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
                       )}
                     >
                       <item.icon className="h-4 w-4 shrink-0" />
-                      {item.label}
+                      {t(`navigation.${item.labelKey}`)}
                     </Link>
                   ))}
                 </div>
@@ -147,6 +151,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
               key={item.href}
               to={item.href}
               onClick={onNavigate}
+              aria-current={isActive(item.href) ? "page" : undefined}
               className={cn(
                 "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
                 isActive(item.href)
@@ -155,7 +160,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
               )}
             >
               <item.icon className="h-4 w-4 shrink-0" />
-              {item.label}
+              {t(`navigation.${item.labelKey}`)}
             </Link>
           ))}
         </div>

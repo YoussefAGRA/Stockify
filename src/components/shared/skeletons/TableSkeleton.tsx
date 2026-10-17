@@ -7,7 +7,7 @@ interface Props {
 
 export function TableSkeleton({ rows = 5, columns = 6 }: Props) {
   return (
-    <div className="w-full space-y-2">
+    <div className="w-full space-y-2" aria-hidden="true">
       {/* Header */}
       <div className="flex gap-3 border-b border-border pb-2">
         {Array.from({ length: columns }).map((_, i) => (

@@ -7,7 +7,7 @@ export function ProductShowcase() {
   const [activeModule, setActiveModule] = useState(0);
 
   return (
-    <section id="solutions" className="px-4 py-24 sm:py-32">
+    <section id="product" className="scroll-mt-20 px-4 py-24 sm:py-32">
       <div className="mx-auto max-w-7xl">
         <div className="mb-16 md:text-center max-w-3xl md:mx-auto">
           <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">
