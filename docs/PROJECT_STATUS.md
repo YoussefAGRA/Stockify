@@ -118,7 +118,13 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 - Tests : contrat du mapper d'emplacements + scénario e2e lecture/création/suppression sur deux organisations.
 - Résultats : `typecheck` 0 erreur · `lint` 0 erreur, 11 warnings · `build` OK · `test:e2e` **19/19**.
 - Non fait, à prévoir : la hiérarchie (entrepôt > zone > allée > étagère > casier) n'est validée que par l'interface ; un trigger SQL pourra l'imposer une fois les tests SQL disponibles (3F).
-- Dette notée : `useInventoryData.ts`, `mapper.ts` et `tenant-data-scoping.spec.ts` dépassent la limite de 250 lignes fixée par `docs/agents.md` (les deux premiers la dépassaient déjà avant ces phases). À découper par domaine.
+- Dette notée : `useInventoryData.ts`, `mapper.ts` et `tenant-data-scoping.spec.ts` dépassent la limite de 250 lignes fixée par `docs/agents.md` (les deux premiers la dépassaient déjà avant ces phases).
+
+### 2026-10-18 — Découpage par domaine (sans changement de comportement)
+
+- `dd741a9` : `useInventoryData.ts` (395 lignes) et `repository/mapper.ts` (406 lignes) découpés en `src/hooks/inventory/*` et `src/lib/repository/mappers/*` (un module par domaine + `shared`). Plus gros fichier : 166 lignes. Les fichiers d'origine restent des barrels de réexport : aucun import modifié.
+- Preuves d'équivalence : lignes de code identiques à `HEAD` (hors imports), noms exportés identiques, `typecheck` 0 erreur, `lint` mêmes 11 warnings préexistants, `test:e2e` **19/19**, `build` OK.
+- Reste au-dessus de 250 lignes : `e2e/tenant-data-scoping.spec.ts` (fichier de test, ~470 lignes) ; à découper quand le mock Supabase sera mutualisé entre les specs (le même mock d'authentification est aujourd'hui dupliqué dans 3 fichiers).
 
 ## 5. Migrations
 
