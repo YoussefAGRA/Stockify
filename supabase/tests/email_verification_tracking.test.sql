@@ -5,7 +5,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(25);
+SELECT plan(35);
 
 -- ─── T1. The unauthorized client-callable RPC is gone ────────────────────────
 SELECT hasnt_function(
@@ -200,6 +200,91 @@ SELECT is(
   'expired tracking row: reported as expired'
 );
 RESET ROLE;
+
+SET LOCAL ROLE anon;
+SELECT is(
+  public.check_email_confirmed_status('not-a-hash'),
+  '{"confirmed": false, "expired": true}'::jsonb,
+  'malformed hash: reported as expired'
+);
+RESET ROLE;
+
+-- ─── T9. Attempts to target another user ─────────────────────────────────────
+-- Anonymous client targeting an arbitrary user through the former RPC.
+SET LOCAL ROLE anon;
+SELECT throws_ok(
+  $$SELECT public.create_email_verification(
+      '33333333-3333-4333-8333-333333333333', repeat('c', 64))$$,
+  '42883', NULL, 'anon cannot create a tracking row for an arbitrary user (RPC removed)'
+);
+SELECT throws_ok(
+  'SELECT public.capture_email_verification_token()',
+  '42501', NULL, 'anon cannot call the trigger function directly'
+);
+RESET ROLE;
+
+-- Authenticated user 1 targeting user 3.
+SET LOCAL ROLE authenticated;
+SET LOCAL request.jwt.claims = '{"sub": "11111111-1111-4111-8111-111111111111", "role": "authenticated"}';
+SELECT throws_ok(
+  $$SELECT public.create_email_verification(
+      '33333333-3333-4333-8333-333333333333', repeat('d', 64))$$,
+  '42883', NULL, 'authenticated cannot create a tracking row for another user (RPC removed)'
+);
+SELECT throws_ok(
+  $$INSERT INTO public.email_verification_tracking (user_id, token_hash)
+    VALUES ('33333333-3333-4333-8333-333333333333', repeat('d', 64))$$,
+  '42501', NULL, 'authenticated cannot insert a tracking row for another user'
+);
+SELECT throws_ok(
+  $$UPDATE auth.users
+    SET raw_user_meta_data = jsonb_build_object('verification_token_hash', repeat('d', 64))
+    WHERE id = '33333333-3333-4333-8333-333333333333'$$,
+  '42501', NULL, 'authenticated cannot write auth.users to inject a hash'
+);
+SELECT throws_ok(
+  'SELECT public.capture_email_verification_token()',
+  '42501', NULL, 'authenticated cannot call the trigger function directly'
+);
+RESET ROLE;
+
+-- A new signup reusing another user's hash cannot take over that tracking row.
+INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+VALUES (
+  '44444444-4444-4444-8444-444444444444',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'reuse@example.test',
+  jsonb_build_object('verification_token_hash', encode(sha256('token-valid'::bytea), 'hex')),
+  now(), now()
+);
+SELECT is(
+  (SELECT user_id::text FROM public.email_verification_tracking
+    WHERE token_hash = encode(sha256('token-valid'::bytea), 'hex')),
+  '11111111-1111-4111-8111-111111111111',
+  'reused hash: existing tracking row still belongs to its original user'
+);
+SELECT is(
+  (SELECT count(*)::int FROM public.email_verification_tracking
+    WHERE user_id = '44444444-4444-4444-8444-444444444444'),
+  0,
+  'reused hash: no tracking row for the second user'
+);
+
+-- Uppercase hex is rejected (the client always sends lowercase SHA-256 hex).
+INSERT INTO auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at)
+VALUES (
+  '55555555-5555-4555-8555-555555555555',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'upper@example.test',
+  jsonb_build_object('verification_token_hash', upper(encode(sha256('token-upper'::bytea), 'hex'))),
+  now(), now()
+);
+SELECT is(
+  (SELECT count(*)::int FROM public.email_verification_tracking
+    WHERE user_id = '55555555-5555-4555-8555-555555555555'),
+  0,
+  'uppercase hash: user created without tracking row'
+);
 
 -- ─── T8. The deferred foreign key is still enforced ──────────────────────────
 SET CONSTRAINTS email_verification_tracking_user_id_fkey IMMEDIATE;
