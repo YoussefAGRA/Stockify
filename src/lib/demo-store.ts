@@ -10,14 +10,9 @@ import type {
 } from "@/types/inventory";
 import { MovementType } from "@/types/inventory";
 import { generateSeedData, type SeedData } from "./demo/index";
+import { filterItems, type ItemFilters } from "./item-filters";
 
-export interface ItemFilters {
-  categoryId?: string;
-  supplierId?: string;
-  locationId?: string;
-  status?: string;
-  search?: string;
-}
+export type { ItemFilters };
 
 export interface StockSummary {
   total: number;
@@ -148,16 +143,7 @@ export class DemoStore {
 
   // ─── Items ─────────────────────────────────────────────
   getItems(filters?: ItemFilters): Item[] {
-    let result = this.data.items;
-    if (filters?.categoryId) result = result.filter((i) => i.categoryId === filters.categoryId);
-    if (filters?.supplierId) result = result.filter((i) => i.supplierId === filters.supplierId);
-    if (filters?.locationId) result = result.filter((i) => i.locationId === filters.locationId);
-    if (filters?.status) result = result.filter((i) => i.status === filters.status);
-    if (filters?.search) {
-      const q = filters.search.toLowerCase();
-      result = result.filter((i) => i.name.toLowerCase().includes(q) || i.sku.toLowerCase().includes(q));
-    }
-    return result;
+    return filterItems(this.data.items, filters);
   }
 
   getItemById(id: string): Item | undefined {

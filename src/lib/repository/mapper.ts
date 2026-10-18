@@ -9,47 +9,40 @@ import type {
   Supplier,
 } from "@/types/inventory";
 
-export interface SupabaseItemRow {
-  id: string;
-  sku: string;
-  barcode: string | null;
-  name: string;
-  description: string;
-  category_id: string | null;
-  status: Item["status"];
-  unit_of_measure: string;
-  quantity_on_hand: number;
-  reorder_threshold: number;
-  reorder_quantity: number;
-  cost_per_unit: number;
-  sale_price: number;
-  location_id: string | null;
-  preferred_supplier_id: string | null;
-  image_url: string | null;
-  custom_fields: Record<string, string | number | boolean>;
-  created_at: string;
-  updated_at: string;
-}
-
 import type { Database } from "@/types/database.generated";
 
-export type SupabaseCategoryRow = Database["public"]["Tables"]["categories"]["Row"];
-export type SupabaseCategoryInsert = Database["public"]["Tables"]["categories"]["Insert"];
-export type SupabaseCategoryUpdate = Database["public"]["Tables"]["categories"]["Update"];
+type Tables = Database["public"]["Tables"];
 
-export interface SupabaseSupplierRow {
-  id: string;
-  name: string;
-  contact_person: string;
-  email: string;
-  phone: string;
-  address: string;
-  lead_time_days: number;
-  rating: number;
-  is_active: boolean;
-  notes: string;
-  created_at: string;
-  updated_at: string;
+export type SupabaseItemRow = Tables["items"]["Row"];
+/** Insert payload without `organization_id`, which the tenant scope adds. */
+export type SupabaseItemInsert = Omit<Tables["items"]["Insert"], "organization_id">;
+export type SupabaseItemUpdate = Omit<Tables["items"]["Update"], "organization_id" | "id" | "created_at" | "updated_at">;
+
+export type SupabaseCategoryRow = Tables["categories"]["Row"];
+export type SupabaseCategoryInsert = Omit<Tables["categories"]["Insert"], "organization_id">;
+export type SupabaseCategoryUpdate = Omit<Tables["categories"]["Update"], "organization_id">;
+
+export type SupabaseSupplierRow = Tables["suppliers"]["Row"];
+export type SupabaseSupplierInsert = Omit<Tables["suppliers"]["Insert"], "organization_id">;
+export type SupabaseSupplierUpdate = Omit<Tables["suppliers"]["Update"], "organization_id" | "id" | "created_at" | "updated_at">;
+
+/**
+ * Maps the keys of a partial domain object to their column names, dropping
+ * keys that are absent (or have no column), so an update only touches the
+ * fields the caller actually changed.
+ */
+function mapDefinedKeys<TDomain extends object, TRow>(
+  updates: Partial<TDomain>,
+  columns: { [K in keyof TDomain]?: (value: NonNullable<TDomain[K]> | null) => Partial<TRow> },
+): TRow {
+  const row: Partial<TRow> = {};
+  for (const key of Object.keys(updates) as (keyof TDomain)[]) {
+    const value = updates[key];
+    const toColumn = columns[key];
+    if (value === undefined || !toColumn) continue;
+    Object.assign(row, toColumn(value as NonNullable<TDomain[typeof key]> | null));
+  }
+  return row as TRow;
 }
 
 export interface SupabaseLocationRow {
@@ -115,7 +108,26 @@ export interface SupabaseNotificationRow {
   created_at: string;
 }
 
-export function mapItemToSupabase(item: Item): SupabaseItemRow {
+const ITEM_COLUMNS: { [K in keyof Item]?: (value: NonNullable<Item[K]> | null) => SupabaseItemUpdate } = {
+  sku: (v) => ({ sku: v ?? "" }),
+  barcode: (v) => ({ barcode: v }),
+  name: (v) => ({ name: v ?? "" }),
+  description: (v) => ({ description: v }),
+  categoryId: (v) => ({ category_id: v }),
+  status: (v) => ({ status: v ?? "active" }),
+  unit: (v) => ({ unit_of_measure: v }),
+  currentStock: (v) => ({ quantity_on_hand: v ?? 0 }),
+  reorderPoint: (v) => ({ reorder_threshold: v ?? 0 }),
+  reorderQuantity: (v) => ({ reorder_quantity: v ?? 0 }),
+  costPrice: (v) => ({ cost_per_unit: v }),
+  sellingPrice: (v) => ({ sale_price: v }),
+  locationId: (v) => ({ location_id: v }),
+  supplierId: (v) => ({ preferred_supplier_id: v }),
+  imageUrl: (v) => ({ image_url: v }),
+  customFields: (v) => ({ custom_fields: v ?? {} }),
+};
+
+export function mapItemToSupabaseInsert(item: Item): SupabaseItemInsert {
   return {
     id: item.id,
     sku: item.sku,
@@ -134,9 +146,11 @@ export function mapItemToSupabase(item: Item): SupabaseItemRow {
     preferred_supplier_id: item.supplierId,
     image_url: item.imageUrl,
     custom_fields: item.customFields,
-    created_at: item.createdAt,
-    updated_at: item.updatedAt,
   };
+}
+
+export function mapItemUpdatesToSupabase(updates: Partial<Item>): SupabaseItemUpdate {
+  return mapDefinedKeys<Item, SupabaseItemUpdate>(updates, ITEM_COLUMNS);
 }
 
 export function mapItemFromSupabase(row: SupabaseItemRow): Item {
@@ -145,19 +159,19 @@ export function mapItemFromSupabase(row: SupabaseItemRow): Item {
     sku: row.sku,
     barcode: row.barcode,
     name: row.name,
-    description: row.description,
+    description: row.description ?? "",
     categoryId: row.category_id,
-    status: row.status,
-    unit: row.unit_of_measure,
+    status: row.status as Item["status"],
+    unit: row.unit_of_measure ?? "each",
     currentStock: row.quantity_on_hand,
     reorderPoint: row.reorder_threshold,
     reorderQuantity: row.reorder_quantity,
-    costPrice: row.cost_per_unit,
-    sellingPrice: row.sale_price,
+    costPrice: Number(row.cost_per_unit ?? 0),
+    sellingPrice: Number(row.sale_price ?? 0),
     locationId: row.location_id,
     supplierId: row.preferred_supplier_id,
     imageUrl: row.image_url,
-    customFields: row.custom_fields,
+    customFields: (row.custom_fields ?? {}) as Item["customFields"],
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
@@ -189,7 +203,19 @@ export function mapCategoryFromSupabase(row: SupabaseCategoryRow): Category {
   };
 }
 
-export function mapSupplierToSupabase(supplier: Supplier): SupabaseSupplierRow {
+const SUPPLIER_COLUMNS: { [K in keyof Supplier]?: (value: NonNullable<Supplier[K]> | null) => SupabaseSupplierUpdate } = {
+  name: (v) => ({ name: v ?? "" }),
+  contactName: (v) => ({ contact_person: v }),
+  email: (v) => ({ email: v }),
+  phone: (v) => ({ phone: v }),
+  address: (v) => ({ address: v }),
+  leadTimeDays: (v) => ({ lead_time_days: v }),
+  rating: (v) => ({ rating: v ?? 0 }),
+  isActive: (v) => ({ is_active: v ?? true }),
+  notes: (v) => ({ notes: v }),
+};
+
+export function mapSupplierToSupabaseInsert(supplier: Supplier): SupabaseSupplierInsert {
   return {
     id: supplier.id,
     name: supplier.name,
@@ -201,23 +227,25 @@ export function mapSupplierToSupabase(supplier: Supplier): SupabaseSupplierRow {
     rating: supplier.rating,
     is_active: supplier.isActive,
     notes: supplier.notes,
-    created_at: supplier.createdAt,
-    updated_at: supplier.updatedAt,
   };
+}
+
+export function mapSupplierUpdatesToSupabase(updates: Partial<Supplier>): SupabaseSupplierUpdate {
+  return mapDefinedKeys<Supplier, SupabaseSupplierUpdate>(updates, SUPPLIER_COLUMNS);
 }
 
 export function mapSupplierFromSupabase(row: SupabaseSupplierRow): Supplier {
   return {
     id: row.id,
     name: row.name,
-    contactName: row.contact_person,
-    email: row.email,
-    phone: row.phone,
-    address: row.address,
-    leadTimeDays: row.lead_time_days,
-    rating: row.rating,
-    isActive: row.is_active,
-    notes: row.notes,
+    contactName: row.contact_person ?? "",
+    email: row.email ?? "",
+    phone: row.phone ?? "",
+    address: row.address ?? "",
+    leadTimeDays: row.lead_time_days ?? 0,
+    rating: Number(row.rating ?? 0),
+    isActive: row.is_active ?? true,
+    notes: row.notes ?? "",
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

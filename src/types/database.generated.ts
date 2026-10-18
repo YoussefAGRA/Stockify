@@ -20,7 +20,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
-          organization_id: string | null
+          organization_id: string
           parent_id: string | null
         }
         Insert: {
@@ -28,7 +28,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
-          organization_id?: string | null
+          organization_id: string
           parent_id?: string | null
         }
         Update: {
@@ -36,7 +36,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
-          organization_id?: string | null
+          organization_id?: string
           parent_id?: string | null
         }
         Relationships: [
@@ -58,7 +58,7 @@ export type Database = {
           is_required: boolean
           name: string
           options: Json | null
-          organization_id: string | null
+          organization_id: string
         }
         Insert: {
           category_id?: string | null
@@ -68,7 +68,7 @@ export type Database = {
           is_required?: boolean
           name: string
           options?: Json | null
-          organization_id?: string | null
+          organization_id: string
         }
         Update: {
           category_id?: string | null
@@ -78,7 +78,7 @@ export type Database = {
           is_required?: boolean
           name?: string
           options?: Json | null
-          organization_id?: string | null
+          organization_id?: string
         }
         Relationships: [
           {
@@ -118,7 +118,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
-          organization_id: string | null
+          organization_id: string
           project_reference: string | null
           reason: string | null
           requested_by: string
@@ -130,7 +130,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
-          organization_id?: string | null
+          organization_id: string
           project_reference?: string | null
           reason?: string | null
           requested_by: string
@@ -142,7 +142,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
-          organization_id?: string | null
+          organization_id?: string
           project_reference?: string | null
           reason?: string | null
           requested_by?: string
@@ -165,7 +165,7 @@ export type Database = {
           image_url: string | null
           location_id: string | null
           name: string
-          organization_id: string | null
+          organization_id: string
           preferred_supplier_id: string | null
           quantity_on_hand: number
           reorder_quantity: number
@@ -188,7 +188,7 @@ export type Database = {
           image_url?: string | null
           location_id?: string | null
           name: string
-          organization_id?: string | null
+          organization_id: string
           preferred_supplier_id?: string | null
           quantity_on_hand?: number
           reorder_quantity?: number
@@ -211,7 +211,7 @@ export type Database = {
           image_url?: string | null
           location_id?: string | null
           name?: string
-          organization_id?: string | null
+          organization_id?: string
           preferred_supplier_id?: string | null
           quantity_on_hand?: number
           reorder_quantity?: number
@@ -253,7 +253,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
-          organization_id: string | null
+          organization_id: string
           parent_id: string | null
         }
         Insert: {
@@ -261,7 +261,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
-          organization_id?: string | null
+          organization_id: string
           parent_id?: string | null
         }
         Update: {
@@ -269,7 +269,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
-          organization_id?: string | null
+          organization_id?: string
           parent_id?: string | null
         }
         Relationships: [
@@ -288,7 +288,7 @@ export type Database = {
           id: string
           is_read: boolean
           message: string | null
-          organization_id: string | null
+          organization_id: string
           reference_id: string | null
           reference_type: string | null
           title: string
@@ -300,7 +300,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           message?: string | null
-          organization_id?: string | null
+          organization_id: string
           reference_id?: string | null
           reference_type?: string | null
           title: string
@@ -312,7 +312,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           message?: string | null
-          organization_id?: string | null
+          organization_id?: string
           reference_id?: string | null
           reference_type?: string | null
           title?: string
@@ -478,7 +478,7 @@ export type Database = {
         Row: {
           id: string
           item_id: string
-          organization_id: string | null
+          organization_id: string
           purchase_order_id: string
           quantity_ordered: number
           quantity_received: number
@@ -487,7 +487,7 @@ export type Database = {
         Insert: {
           id?: string
           item_id: string
-          organization_id?: string | null
+          organization_id: string
           purchase_order_id: string
           quantity_ordered: number
           quantity_received?: number
@@ -496,7 +496,7 @@ export type Database = {
         Update: {
           id?: string
           item_id?: string
-          organization_id?: string | null
+          organization_id?: string
           purchase_order_id?: string
           quantity_ordered?: number
           quantity_received?: number
@@ -526,7 +526,7 @@ export type Database = {
           expected_delivery_date: string | null
           id: string
           notes: string | null
-          organization_id: string | null
+          organization_id: string
           status: string
           supplier_id: string
           updated_at: string
@@ -537,7 +537,7 @@ export type Database = {
           expected_delivery_date?: string | null
           id?: string
           notes?: string | null
-          organization_id?: string | null
+          organization_id: string
           status?: string
           supplier_id: string
           updated_at?: string
@@ -548,7 +548,7 @@ export type Database = {
           expected_delivery_date?: string | null
           id?: string
           notes?: string | null
-          organization_id?: string | null
+          organization_id?: string
           status?: string
           supplier_id?: string
           updated_at?: string
@@ -567,21 +567,21 @@ export type Database = {
         Row: {
           id: string
           item_id: string
-          organization_id: string | null
+          organization_id: string
           quantity: number
           request_id: string
         }
         Insert: {
           id?: string
           item_id: string
-          organization_id?: string | null
+          organization_id: string
           quantity: number
           request_id: string
         }
         Update: {
           id?: string
           item_id?: string
-          organization_id?: string | null
+          organization_id?: string
           quantity?: number
           request_id?: string
         }
@@ -610,7 +610,7 @@ export type Database = {
           id: string
           item_id: string
           movement_type: string
-          organization_id: string | null
+          organization_id: string
           performed_by: string | null
           quantity: number
           reference_note: string | null
@@ -624,7 +624,7 @@ export type Database = {
           id?: string
           item_id: string
           movement_type: string
-          organization_id?: string | null
+          organization_id: string
           performed_by?: string | null
           quantity: number
           reference_note?: string | null
@@ -638,7 +638,7 @@ export type Database = {
           id?: string
           item_id?: string
           movement_type?: string
-          organization_id?: string | null
+          organization_id?: string
           performed_by?: string | null
           quantity?: number
           reference_note?: string | null
@@ -676,13 +676,15 @@ export type Database = {
           created_at: string
           email: string | null
           id: string
+          is_active: boolean
           lead_time_days: number | null
           min_order_qty: number | null
           name: string
           notes: string | null
-          organization_id: string | null
+          organization_id: string
           payment_terms: string | null
           phone: string | null
+          rating: number
           updated_at: string
         }
         Insert: {
@@ -691,13 +693,15 @@ export type Database = {
           created_at?: string
           email?: string | null
           id?: string
+          is_active?: boolean
           lead_time_days?: number | null
           min_order_qty?: number | null
           name: string
           notes?: string | null
-          organization_id?: string | null
+          organization_id: string
           payment_terms?: string | null
           phone?: string | null
+          rating?: number
           updated_at?: string
         }
         Update: {
@@ -706,13 +710,15 @@ export type Database = {
           created_at?: string
           email?: string | null
           id?: string
+          is_active?: boolean
           lead_time_days?: number | null
           min_order_qty?: number | null
           name?: string
           notes?: string | null
-          organization_id?: string | null
+          organization_id?: string
           payment_terms?: string | null
           phone?: string | null
+          rating?: number
           updated_at?: string
         }
         Relationships: []

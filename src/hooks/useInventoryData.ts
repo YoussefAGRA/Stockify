@@ -10,7 +10,14 @@ import type {
   InventoryRequest,
 } from "@/types/inventory";
 import type { ItemFilters, StockSummary } from "@/lib/demo-store";
-import { supabaseRepository } from "@/lib/repository";
+import type { SupabaseRepository } from "@/lib/repository";
+import { MissingOrganizationError } from "@/lib/supabase/tenantTable";
+import { useOrganizationRepository } from "@/hooks/useOrganizationRepository";
+
+function requireRepository(repository: SupabaseRepository | null): SupabaseRepository {
+  if (!repository) throw new MissingOrganizationError();
+  return repository;
+}
 
 interface QueryResult<T> {
   data: T;
@@ -20,6 +27,7 @@ interface QueryResult<T> {
 
 export function useItems(filters?: ItemFilters): QueryResult<Item[]> {
   const { isDemo, demoStore, version } = useDemo();
+  const repository = useOrganizationRepository();
   const [data, setData] = useState<Item[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -52,7 +60,7 @@ export function useItems(filters?: ItemFilters): QueryResult<Item[]> {
       try {
         const result = isDemo && demoStore
           ? demoStore.getItems(stableFilters)
-          : await supabaseRepository.getItems(stableFilters);
+          : await requireRepository(repository).getItems(stableFilters);
         if (!cancelled) {
           setData(result);
           setIsLoading(false);
@@ -77,13 +85,14 @@ export function useItems(filters?: ItemFilters): QueryResult<Item[]> {
       cancelled = true;
       window.removeEventListener("inventory:items:changed", handleRefresh);
     };
-  }, [demoStore, isDemo, refreshKey, stableFilters, version]);
+  }, [demoStore, isDemo, refreshKey, stableFilters, version, repository]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useItemById(id: string): QueryResult<Item | undefined> {
   const { isDemo, demoStore, version } = useDemo();
+  const repository = useOrganizationRepository();
   const [data, setData] = useState<Item | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -98,7 +107,7 @@ export function useItemById(id: string): QueryResult<Item | undefined> {
       try {
         const result = isDemo && demoStore
           ? demoStore.getItemById(id)
-          : await supabaseRepository.getItemById(id);
+          : await requireRepository(repository).getItemById(id);
         if (!cancelled) {
           setData(result);
           setIsLoading(false);
@@ -117,13 +126,14 @@ export function useItemById(id: string): QueryResult<Item | undefined> {
     return () => {
       cancelled = true;
     };
-  }, [demoStore, id, isDemo, version]);
+  }, [demoStore, id, isDemo, version, repository]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useCategories(): QueryResult<Category[]> {
   const { isDemo, demoStore, version } = useDemo();
+  const repository = useOrganizationRepository();
   const [data, setData] = useState<Category[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -139,7 +149,7 @@ export function useCategories(): QueryResult<Category[]> {
       try {
         const result = isDemo && demoStore
           ? demoStore.getCategories()
-          : await supabaseRepository.getCategories();
+          : await requireRepository(repository).getCategories();
         if (!cancelled) {
           setData(result);
           setIsLoading(false);
@@ -165,13 +175,14 @@ export function useCategories(): QueryResult<Category[]> {
       cancelled = true;
       window.removeEventListener("inventory:categories:changed", handleRefresh);
     };
-  }, [isDemo, demoStore, refreshKey, version]);
+  }, [isDemo, demoStore, refreshKey, version, repository]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useSuppliers(): QueryResult<Supplier[]> {
   const { isDemo, demoStore, version } = useDemo();
+  const repository = useOrganizationRepository();
   const [data, setData] = useState<Supplier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -188,7 +199,7 @@ export function useSuppliers(): QueryResult<Supplier[]> {
       try {
         const result = isDemo && demoStore
           ? demoStore.getSuppliers()
-          : await supabaseRepository.getSuppliers();
+          : await requireRepository(repository).getSuppliers();
         if (!cancelled) {
           setData(result);
           setIsLoading(false);
@@ -213,7 +224,7 @@ export function useSuppliers(): QueryResult<Supplier[]> {
       cancelled = true;
       window.removeEventListener("inventory:suppliers:changed", handleRefresh);
     };
-  }, [demoStore, isDemo, refreshKey, version]);
+  }, [demoStore, isDemo, refreshKey, version, repository]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
@@ -227,6 +238,7 @@ export function useLocations(): QueryResult<Location[]> {
 
 export function useMovements(limit?: number): QueryResult<StockMovement[]> {
   const { isDemo, demoStore, version } = useDemo();
+  const repository = useOrganizationRepository();
   const [data, setData] = useState<StockMovement[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -242,7 +254,7 @@ export function useMovements(limit?: number): QueryResult<StockMovement[]> {
       try {
         const result = isDemo && demoStore
           ? demoStore.getMovements()
-          : await supabaseRepository.getMovements();
+          : await requireRepository(repository).getMovements();
         if (!cancelled) {
           const ordered = [...result].sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
           setData(limit ? ordered.slice(0, limit) : ordered);
@@ -268,13 +280,14 @@ export function useMovements(limit?: number): QueryResult<StockMovement[]> {
       cancelled = true;
       window.removeEventListener("inventory:items:changed", handleRefresh);
     };
-  }, [demoStore, isDemo, limit, refreshKey, version]);
+  }, [demoStore, isDemo, limit, refreshKey, version, repository]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
 
 export function useStockSummary(): QueryResult<StockSummary> {
   const { isDemo, demoStore, version } = useDemo();
+  const repository = useOrganizationRepository();
   const [data, setData] = useState<StockSummary>({ total: 0, inStock: 0, lowStock: 0, outOfStock: 0 });
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
@@ -290,7 +303,7 @@ export function useStockSummary(): QueryResult<StockSummary> {
       try {
         const items = isDemo && demoStore
           ? demoStore.getItems()
-          : await supabaseRepository.getItems();
+          : await requireRepository(repository).getItems();
         if (!cancelled) {
           const summary = {
             total: items.length,
@@ -321,7 +334,7 @@ export function useStockSummary(): QueryResult<StockSummary> {
       cancelled = true;
       window.removeEventListener("inventory:items:changed", handleRefresh);
     };
-  }, [demoStore, isDemo, refreshKey, version]);
+  }, [demoStore, isDemo, refreshKey, version, repository]);
 
   return useMemo(() => ({ data, isLoading, error }), [data, isLoading, error]);
 }
