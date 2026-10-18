@@ -5,7 +5,7 @@ BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
 
-SELECT plan(35);
+SELECT plan(41);
 
 -- ─── T1. The unauthorized client-callable RPC is gone ────────────────────────
 SELECT hasnt_function(
@@ -29,6 +29,14 @@ SELECT ok(
 SELECT ok(
   NOT has_function_privilege('authenticated', 'public.handle_new_user()', 'execute'),
   'authenticated cannot execute handle_new_user()'
+);
+SELECT ok(
+  NOT has_function_privilege('anon', 'public.strip_verification_token_from_identity()', 'execute'),
+  'anon cannot execute strip_verification_token_from_identity()'
+);
+SELECT ok(
+  NOT has_function_privilege('authenticated', 'public.strip_verification_token_from_identity()', 'execute'),
+  'authenticated cannot execute strip_verification_token_from_identity()'
 );
 SELECT ok(
   has_function_privilege('anon', 'public.check_email_confirmed_status(text)', 'execute'),
@@ -75,6 +83,41 @@ SELECT is(
   (SELECT role::text FROM public.user_roles WHERE user_id = '11111111-1111-4111-8111-111111111111'),
   'requestor',
   'handle_new_user still assigns the default role'
+);
+
+-- GoTrue inserts the email identity with identity_data built from the signup metadata.
+INSERT INTO auth.identities (provider_id, user_id, identity_data, provider)
+VALUES (
+  '11111111-1111-4111-8111-111111111111',
+  '11111111-1111-4111-8111-111111111111',
+  jsonb_build_object(
+    'sub', '11111111-1111-4111-8111-111111111111',
+    'email', 'valid@example.test',
+    'full_name', 'Valid User',
+    'verification_token_hash', encode(sha256('token-valid'::bytea), 'hex')
+  ),
+  'email'
+);
+SELECT ok(
+  NOT ((SELECT identity_data FROM auth.identities
+         WHERE user_id = '11111111-1111-4111-8111-111111111111') ? 'verification_token_hash'),
+  'verification_token_hash is stripped from auth.identities.identity_data on insert'
+);
+SELECT is(
+  (SELECT identity_data ->> 'email' FROM auth.identities
+    WHERE user_id = '11111111-1111-4111-8111-111111111111'),
+  'valid@example.test',
+  'other identity_data keys are preserved'
+);
+
+UPDATE auth.identities
+SET identity_data = identity_data
+  || jsonb_build_object('verification_token_hash', encode(sha256('token-valid'::bytea), 'hex'))
+WHERE user_id = '11111111-1111-4111-8111-111111111111';
+SELECT ok(
+  NOT ((SELECT identity_data FROM auth.identities
+         WHERE user_id = '11111111-1111-4111-8111-111111111111') ? 'verification_token_hash'),
+  'verification_token_hash is stripped from auth.identities.identity_data on update'
 );
 
 -- ─── T4. Invalid or missing hash never blocks signup ─────────────────────────
@@ -165,7 +208,7 @@ SELECT throws_ok(
 );
 RESET ROLE;
 
--- ─── T7. check_email_confirmed_status contract is unchanged ──────────────────
+-- ─── T7. check_email_confirmed_status contract ───────────────────────────────
 SET LOCAL ROLE anon;
 SELECT is(
   public.check_email_confirmed_status(encode(sha256('token-valid'::bytea), 'hex')),
@@ -185,8 +228,8 @@ SELECT is(
 );
 SELECT is(
   public.check_email_confirmed_status(encode(sha256('unknown'::bytea), 'hex')),
-  '{"confirmed": false, "expired": true}'::jsonb,
-  'unknown hash: reported as expired'
+  '{"confirmed": false, "expired": false, "unknown": true}'::jsonb,
+  'unknown hash: reported as unknown, not expired'
 );
 RESET ROLE;
 
@@ -285,6 +328,14 @@ SELECT is(
   0,
   'uppercase hash: user created without tracking row'
 );
+-- Same situation as re-registering an unconfirmed email: the hash was never recorded.
+SET LOCAL ROLE anon;
+SELECT is(
+  public.check_email_confirmed_status(encode(sha256('token-upper'::bytea), 'hex')),
+  '{"confirmed": false, "expired": false, "unknown": true}'::jsonb,
+  'hash never recorded at signup: reported as unknown, not expired'
+);
+RESET ROLE;
 
 -- ─── T8. The deferred foreign key is still enforced ──────────────────────────
 SET CONSTRAINTS email_verification_tracking_user_id_fkey IMMEDIATE;

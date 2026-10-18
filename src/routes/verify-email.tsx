@@ -125,6 +125,14 @@ function VerifyEmailPage() {
         return;
       }
 
+      // No tracking row for this token (e.g. re-signup of an unconfirmed email):
+      // stop polling and fall back to the plain "check your inbox" screen.
+      if (data?.unknown) {
+        if (pollingInterval.current) clearInterval(pollingInterval.current);
+        clearVerificationToken();
+        return;
+      }
+
       if (data?.expired) {
         setIsExpired(true);
         if (pollingInterval.current) clearInterval(pollingInterval.current);
