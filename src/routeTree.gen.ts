@@ -22,6 +22,7 @@ import { Route as AppDashboardRouteImport } from './routes/app.dashboard'
 import { Route as AppHelpRouteImport } from './routes/app.help'
 import { Route as AppLocationsRouteImport } from './routes/app.locations'
 import { Route as AppMovementsRouteImport } from './routes/app.movements'
+import { Route as AppOnboardingRouteImport } from './routes/app.onboarding'
 import { Route as AppPurchaseOrdersRouteImport } from './routes/app.purchase-orders'
 import { Route as AppRequestsRouteImport } from './routes/app.requests'
 import { Route as AppSettingsRouteImport } from './routes/app.settings'
@@ -92,6 +93,11 @@ const AppMovementsRoute = AppMovementsRouteImport.update({
   path: '/movements',
   getParentRoute: () => AppRoute,
 } as any)
+const AppOnboardingRoute = AppOnboardingRouteImport.update({
+  id: '/onboarding',
+  path: '/onboarding',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPurchaseOrdersRoute = AppPurchaseOrdersRouteImport.update({
   id: '/purchase-orders',
   path: '/purchase-orders',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/app/help': typeof AppHelpRoute
   '/app/locations': typeof AppLocationsRoute
   '/app/movements': typeof AppMovementsRoute
+  '/app/onboarding': typeof AppOnboardingRoute
   '/app/purchase-orders': typeof AppPurchaseOrdersRoute
   '/app/requests': typeof AppRequestsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -144,6 +151,7 @@ export interface FileRoutesByTo {
   '/app/help': typeof AppHelpRoute
   '/app/locations': typeof AppLocationsRoute
   '/app/movements': typeof AppMovementsRoute
+  '/app/onboarding': typeof AppOnboardingRoute
   '/app/purchase-orders': typeof AppPurchaseOrdersRoute
   '/app/requests': typeof AppRequestsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -164,6 +172,7 @@ export interface FileRoutesById {
   '/app/help': typeof AppHelpRoute
   '/app/locations': typeof AppLocationsRoute
   '/app/movements': typeof AppMovementsRoute
+  '/app/onboarding': typeof AppOnboardingRoute
   '/app/purchase-orders': typeof AppPurchaseOrdersRoute
   '/app/requests': typeof AppRequestsRoute
   '/app/settings': typeof AppSettingsRoute
@@ -185,6 +194,7 @@ export interface FileRouteTypes {
     | '/app/help'
     | '/app/locations'
     | '/app/movements'
+    | '/app/onboarding'
     | '/app/purchase-orders'
     | '/app/requests'
     | '/app/settings'
@@ -203,6 +213,7 @@ export interface FileRouteTypes {
     | '/app/help'
     | '/app/locations'
     | '/app/movements'
+    | '/app/onboarding'
     | '/app/purchase-orders'
     | '/app/requests'
     | '/app/settings'
@@ -222,6 +233,7 @@ export interface FileRouteTypes {
     | '/app/help'
     | '/app/locations'
     | '/app/movements'
+    | '/app/onboarding'
     | '/app/purchase-orders'
     | '/app/requests'
     | '/app/settings'
@@ -330,6 +342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMovementsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/app/onboarding': {
+      id: '/app/onboarding'
+      path: '/onboarding'
+      fullPath: '/app/onboarding'
+      preLoaderRoute: typeof AppOnboardingRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/app/purchase-orders': {
       id: '/app/purchase-orders'
       path: '/purchase-orders'
@@ -369,6 +388,7 @@ interface AppRouteChildren {
   AppHelpRoute: typeof AppHelpRoute
   AppLocationsRoute: typeof AppLocationsRoute
   AppMovementsRoute: typeof AppMovementsRoute
+  AppOnboardingRoute: typeof AppOnboardingRoute
   AppPurchaseOrdersRoute: typeof AppPurchaseOrdersRoute
   AppRequestsRoute: typeof AppRequestsRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -384,6 +404,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppHelpRoute: AppHelpRoute,
   AppLocationsRoute: AppLocationsRoute,
   AppMovementsRoute: AppMovementsRoute,
+  AppOnboardingRoute: AppOnboardingRoute,
   AppPurchaseOrdersRoute: AppPurchaseOrdersRoute,
   AppRequestsRoute: AppRequestsRoute,
   AppSettingsRoute: AppSettingsRoute,

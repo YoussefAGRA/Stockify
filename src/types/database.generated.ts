@@ -1,4 +1,4 @@
-﻿export type Json =
+export type Json =
   | string
   | number
   | boolean
@@ -20,6 +20,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          organization_id: string | null
           parent_id: string | null
         }
         Insert: {
@@ -27,6 +28,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          organization_id?: string | null
           parent_id?: string | null
         }
         Update: {
@@ -34,6 +36,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          organization_id?: string | null
           parent_id?: string | null
         }
         Relationships: [
@@ -55,6 +58,7 @@ export type Database = {
           is_required: boolean
           name: string
           options: Json | null
+          organization_id: string | null
         }
         Insert: {
           category_id?: string | null
@@ -64,6 +68,7 @@ export type Database = {
           is_required?: boolean
           name: string
           options?: Json | null
+          organization_id?: string | null
         }
         Update: {
           category_id?: string | null
@@ -73,6 +78,7 @@ export type Database = {
           is_required?: boolean
           name?: string
           options?: Json | null
+          organization_id?: string | null
         }
         Relationships: [
           {
@@ -112,6 +118,7 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          organization_id: string | null
           project_reference: string | null
           reason: string | null
           requested_by: string
@@ -123,6 +130,7 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          organization_id?: string | null
           project_reference?: string | null
           reason?: string | null
           requested_by: string
@@ -134,6 +142,7 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          organization_id?: string | null
           project_reference?: string | null
           reason?: string | null
           requested_by?: string
@@ -156,6 +165,7 @@ export type Database = {
           image_url: string | null
           location_id: string | null
           name: string
+          organization_id: string | null
           preferred_supplier_id: string | null
           quantity_on_hand: number
           reorder_quantity: number
@@ -178,6 +188,7 @@ export type Database = {
           image_url?: string | null
           location_id?: string | null
           name: string
+          organization_id?: string | null
           preferred_supplier_id?: string | null
           quantity_on_hand?: number
           reorder_quantity?: number
@@ -200,6 +211,7 @@ export type Database = {
           image_url?: string | null
           location_id?: string | null
           name?: string
+          organization_id?: string | null
           preferred_supplier_id?: string | null
           quantity_on_hand?: number
           reorder_quantity?: number
@@ -241,6 +253,7 @@ export type Database = {
           description: string | null
           id: string
           name: string
+          organization_id: string | null
           parent_id: string | null
         }
         Insert: {
@@ -248,6 +261,7 @@ export type Database = {
           description?: string | null
           id?: string
           name: string
+          organization_id?: string | null
           parent_id?: string | null
         }
         Update: {
@@ -255,6 +269,7 @@ export type Database = {
           description?: string | null
           id?: string
           name?: string
+          organization_id?: string | null
           parent_id?: string | null
         }
         Relationships: [
@@ -273,6 +288,7 @@ export type Database = {
           id: string
           is_read: boolean
           message: string | null
+          organization_id: string | null
           reference_id: string | null
           reference_type: string | null
           title: string
@@ -284,6 +300,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           message?: string | null
+          organization_id?: string | null
           reference_id?: string | null
           reference_type?: string | null
           title: string
@@ -295,6 +312,7 @@ export type Database = {
           id?: string
           is_read?: boolean
           message?: string | null
+          organization_id?: string | null
           reference_id?: string | null
           reference_type?: string | null
           title?: string
@@ -303,8 +321,127 @@ export type Database = {
         }
         Relationships: []
       }
+      organization_invitations: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          email: string
+          expires_at: string
+          id: string
+          invited_by: string | null
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          status: Database["public"]["Enums"]["organization_invitation_status"]
+          token_hash: string
+        }
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email: string
+          expires_at: string
+          id?: string
+          invited_by?: string | null
+          organization_id: string
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: Database["public"]["Enums"]["organization_invitation_status"]
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          invited_by?: string | null
+          organization_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: Database["public"]["Enums"]["organization_invitation_status"]
+          token_hash?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_invitations_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organization_members: {
+        Row: {
+          id: string
+          invited_by: string | null
+          joined_at: string
+          organization_id: string
+          role: Database["public"]["Enums"]["app_role"]
+          status: Database["public"]["Enums"]["organization_member_status"]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          invited_by?: string | null
+          joined_at?: string
+          organization_id: string
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: Database["public"]["Enums"]["organization_member_status"]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          invited_by?: string | null
+          joined_at?: string
+          organization_id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          status?: Database["public"]["Enums"]["organization_member_status"]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_members_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      organizations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          name: string
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name: string
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          name?: string
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          active_organization_id: string | null
           avatar_url: string | null
           created_at: string
           full_name: string | null
@@ -312,6 +449,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          active_organization_id?: string | null
           avatar_url?: string | null
           created_at?: string
           full_name?: string | null
@@ -319,18 +457,28 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          active_organization_id?: string | null
           avatar_url?: string | null
           created_at?: string
           full_name?: string | null
           id?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_active_organization_id_fkey"
+            columns: ["active_organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       purchase_order_items: {
         Row: {
           id: string
           item_id: string
+          organization_id: string | null
           purchase_order_id: string
           quantity_ordered: number
           quantity_received: number
@@ -339,6 +487,7 @@ export type Database = {
         Insert: {
           id?: string
           item_id: string
+          organization_id?: string | null
           purchase_order_id: string
           quantity_ordered: number
           quantity_received?: number
@@ -347,6 +496,7 @@ export type Database = {
         Update: {
           id?: string
           item_id?: string
+          organization_id?: string | null
           purchase_order_id?: string
           quantity_ordered?: number
           quantity_received?: number
@@ -376,6 +526,7 @@ export type Database = {
           expected_delivery_date: string | null
           id: string
           notes: string | null
+          organization_id: string | null
           status: string
           supplier_id: string
           updated_at: string
@@ -386,6 +537,7 @@ export type Database = {
           expected_delivery_date?: string | null
           id?: string
           notes?: string | null
+          organization_id?: string | null
           status?: string
           supplier_id: string
           updated_at?: string
@@ -396,6 +548,7 @@ export type Database = {
           expected_delivery_date?: string | null
           id?: string
           notes?: string | null
+          organization_id?: string | null
           status?: string
           supplier_id?: string
           updated_at?: string
@@ -414,18 +567,21 @@ export type Database = {
         Row: {
           id: string
           item_id: string
+          organization_id: string | null
           quantity: number
           request_id: string
         }
         Insert: {
           id?: string
           item_id: string
+          organization_id?: string | null
           quantity: number
           request_id: string
         }
         Update: {
           id?: string
           item_id?: string
+          organization_id?: string | null
           quantity?: number
           request_id?: string
         }
@@ -454,6 +610,7 @@ export type Database = {
           id: string
           item_id: string
           movement_type: string
+          organization_id: string | null
           performed_by: string | null
           quantity: number
           reference_note: string | null
@@ -467,6 +624,7 @@ export type Database = {
           id?: string
           item_id: string
           movement_type: string
+          organization_id?: string | null
           performed_by?: string | null
           quantity: number
           reference_note?: string | null
@@ -480,6 +638,7 @@ export type Database = {
           id?: string
           item_id?: string
           movement_type?: string
+          organization_id?: string | null
           performed_by?: string | null
           quantity?: number
           reference_note?: string | null
@@ -521,6 +680,7 @@ export type Database = {
           min_order_qty: number | null
           name: string
           notes: string | null
+          organization_id: string | null
           payment_terms: string | null
           phone: string | null
           updated_at: string
@@ -535,6 +695,7 @@ export type Database = {
           min_order_qty?: number | null
           name: string
           notes?: string | null
+          organization_id?: string | null
           payment_terms?: string | null
           phone?: string | null
           updated_at?: string
@@ -549,6 +710,7 @@ export type Database = {
           min_order_qty?: number | null
           name?: string
           notes?: string | null
+          organization_id?: string | null
           payment_terms?: string | null
           phone?: string | null
           updated_at?: string
@@ -578,6 +740,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      accept_organization_invitation: {
+        Args: { p_token_hash: string }
+        Returns: Database["public"]["Tables"]["organization_members"]["Row"]
+      }
       check_email_confirmed_status: {
         Args: { p_token_hash: string }
         Returns: Json
@@ -586,6 +752,28 @@ export type Database = {
         Args: { p_token_hash: string; p_user_id: string }
         Returns: undefined
       }
+      create_organization_invitation: {
+        Args: {
+          p_email: string
+          p_expires_in_hours?: number
+          p_organization_id: string
+          p_role: Database["public"]["Enums"]["app_role"]
+          p_token_hash: string
+        }
+        Returns: Database["public"]["Tables"]["organization_invitations"]["Row"]
+      }
+      create_organization_with_admin: {
+        Args: { p_name: string; p_slug?: string | null }
+        Returns: Database["public"]["Tables"]["organizations"]["Row"]
+      }
+      has_org_role: {
+        Args: {
+          _org_id: string
+          _roles: Database["public"]["Enums"]["app_role"][]
+          _user_id?: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -593,9 +781,23 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_org_member: {
+        Args: { _org_id: string; _user_id?: string }
+        Returns: boolean
+      }
+      shares_active_org: {
+        Args: { _target_user_id: string }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "admin" | "manager" | "requestor"
+      organization_invitation_status:
+        | "pending"
+        | "accepted"
+        | "revoked"
+        | "expired"
+      organization_member_status: "active" | "inactive"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -724,6 +926,14 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "manager", "requestor"],
+      organization_invitation_status: [
+        "pending",
+        "accepted",
+        "revoked",
+        "expired",
+      ],
+      organization_member_status: ["active", "inactive"],
     },
   },
 } as const
+

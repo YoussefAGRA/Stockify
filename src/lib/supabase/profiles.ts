@@ -6,6 +6,7 @@ export interface Profile {
   email: string;
   fullName: string;
   avatarUrl?: string | null;
+  activeOrganizationId?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -19,6 +20,8 @@ export interface ProfileRow {
   fullName?: string | null;
   avatar_url?: string | null;
   avatarUrl?: string | null;
+  active_organization_id?: string | null;
+  activeOrganizationId?: string | null;
   created_at?: string | null;
   createdAt?: string | null;
   updated_at?: string | null;
@@ -35,6 +38,7 @@ export function mapProfileRow(row: ProfileRow): Profile {
     email: String(row.email ?? ""),
     fullName: String(row.fullName ?? row.full_name ?? ""),
     avatarUrl: row.avatarUrl ?? row.avatar_url ?? null,
+    activeOrganizationId: row.activeOrganizationId ?? row.active_organization_id ?? null,
     createdAt: String(row.createdAt ?? row.created_at ?? ""),
     updatedAt: String(row.updatedAt ?? row.updated_at ?? ""),
   };
@@ -68,6 +72,9 @@ export async function create(
   if (data.avatarUrl !== undefined) {
     payload.avatar_url = data.avatarUrl;
   }
+  if (data.activeOrganizationId !== undefined) {
+    payload.active_organization_id = data.activeOrganizationId;
+  }
   const { data: result, error } = await supabase.from("profiles").insert(payload).select().single();
   if (error) throw error;
   return mapProfileRow(result as ProfileRow);
@@ -81,6 +88,9 @@ export async function update(
   if (data.email !== undefined) payload.email = data.email;
   if (data.fullName !== undefined) payload.full_name = data.fullName;
   if (data.avatarUrl !== undefined) payload.avatar_url = data.avatarUrl;
+  if (data.activeOrganizationId !== undefined) {
+    payload.active_organization_id = data.activeOrganizationId;
+  }
 
   const { data: result, error } = await supabase
     .from("profiles")

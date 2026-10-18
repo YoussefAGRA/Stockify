@@ -74,7 +74,14 @@
     "notFoundTitle": "الصفحة غير موجودة",
     "notFoundDescription": "الصفحة التي طلبتها غير موجودة أو لم تعد متاحة.",
     "returnHome": "العودة إلى الرئيسية",
-    "goToDashboard": "الذهاب إلى لوحة القيادة"
+    "goToDashboard": "الذهاب إلى لوحة القيادة",
+    "switchOrganization": "تبديل المؤسسة",
+    "activeOrganization": "مساحة العمل النشطة",
+    "organizationSwitched": "تم التبديل إلى {{name}}",
+    "organizationSwitchFailed": "تعذر تبديل المؤسسة.",
+    "organizationLoadErrorTitle": "تعذر تحميل مساحة العمل",
+    "organizationLoadErrorDescription": "تعذر التحقق من عضويتك في المؤسسة حالياً. لأسباب أمنية، تم تقييد الوصول مؤقتاً.",
+    "retryLoadingOrganization": "إعادة محاولة التحميل"
   },
   "status": {
     "inStock": "متوفر",

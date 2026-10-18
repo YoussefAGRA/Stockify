@@ -74,7 +74,14 @@
     "notFoundTitle": "Page not found",
     "notFoundDescription": "The page you requested doesn't exist or is no longer available.",
     "returnHome": "Return home",
-    "goToDashboard": "Go to dashboard"
+    "goToDashboard": "Go to dashboard",
+    "switchOrganization": "Switch organization",
+    "activeOrganization": "Active workspace",
+    "organizationSwitched": "Switched to {{name}}",
+    "organizationSwitchFailed": "Unable to switch organization.",
+    "organizationLoadErrorTitle": "Unable to load your workspace",
+    "organizationLoadErrorDescription": "We couldn't verify your organization membership right now. For security reasons, access is temporarily restricted.",
+    "retryLoadingOrganization": "Retry loading workspace"
   },
   "status": {
     "inStock": "In stock",

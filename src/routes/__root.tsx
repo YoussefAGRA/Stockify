@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, HeadContent, Link, Scripts } from "@tanstack/react-router";
 import { DemoProvider } from "@/contexts/DemoContext";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { OrganizationProvider } from "@/contexts/OrganizationContext";
 import { RoleProvider } from "@/contexts/RoleContext";
 import { Toaster } from "@/components/ui/sonner";
 import { ErrorBoundary } from "@/components/shared/ErrorBoundary";
@@ -100,12 +101,14 @@ function RootComponent() {
     <I18nextProvider i18n={i18n}>
       <AuthProvider>
         <DemoProvider>
-          <RoleProvider>
-            <ErrorBoundary>
-              <Outlet />
-            </ErrorBoundary>
-            <Toaster position="bottom-right" richColors />
-          </RoleProvider>
+          <OrganizationProvider>
+            <RoleProvider>
+              <ErrorBoundary>
+                <Outlet />
+              </ErrorBoundary>
+              <Toaster position="bottom-right" richColors />
+            </RoleProvider>
+          </OrganizationProvider>
         </DemoProvider>
       </AuthProvider>
     </I18nextProvider>

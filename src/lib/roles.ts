@@ -85,7 +85,33 @@ export function resolveUserRole(
   return normalizeUserRole(matched?.role, DEFAULT_USER_ROLE);
 }
 
+export const NO_ORG_PERMISSIONS: RolePermissions = {
+  canManageItems: false,
+  canLogMovements: false,
+  canManagePOs: false,
+  canManageSuppliers: false,
+  canApproveRequests: false,
+  canViewAnalytics: false,
+  canAccessSettings: false,
+  canManageUsers: false,
+};
+
 export function getPermissionsForRole(role: UserRoleType): RolePermissions {
   return ROLE_PERMISSIONS[normalizeUserRole(role)];
 }
+
+/**
+ * Returns the permissions for an active organization membership role.
+ * If the user has no active organization membership (`null` / `undefined` / invalid),
+ * returns `NO_ORG_PERMISSIONS` (fail-closed with zero privileges).
+ */
+export function getPermissionsForMembershipRole(
+  role: UserRoleType | null | undefined,
+): RolePermissions {
+  if (!isValidUserRole(role)) {
+    return NO_ORG_PERMISSIONS;
+  }
+  return ROLE_PERMISSIONS[role];
+}
+
 
