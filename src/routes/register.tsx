@@ -10,7 +10,6 @@ import {
   saveRegisterFormDraft,
   clearRegisterFormDraft,
 } from "@/lib/register-draft";
-import { supabase } from "@/lib/supabase/client";
 import {
   generateVerificationToken,
   hashVerificationToken,
@@ -86,27 +85,26 @@ function RegisterPage() {
 
     try {
       saveRegisterFormDraft({ fullName });
-      const data = await signUp(email, password, fullName);
-      
-      // Cross-browser verification tracking
-      if (data.user?.id) {
-        try {
-          const rawToken = generateVerificationToken();
-          if (rawToken) {
-            const tokenHash = await hashVerificationToken(rawToken);
-            const { error: rpcError } = await supabase.rpc("create_email_verification", {
-              p_user_id: data.user.id,
-              p_token_hash: tokenHash,
-            });
-            
-            if (!rpcError) {
-              saveVerificationToken(rawToken);
-            }
-          }
-        } catch (trackingErr) {
-          // Ignore tracking errors to not block the successful signup
-          console.error("Failed to setup cross-browser verification tracking", trackingErr);
-        }
+
+      // Cross-browser verification tracking: the hash travels with the signup and the
+      // database trigger records it in the same transaction as the new user.
+      let rawToken: string | null = null;
+      let tokenHash: string | undefined;
+      try {
+        rawToken = generateVerificationToken() || null;
+        if (rawToken) tokenHash = await hashVerificationToken(rawToken);
+      } catch (trackingErr) {
+        // Ignore tracking errors to not block the signup
+        rawToken = null;
+        tokenHash = undefined;
+        console.error("Failed to setup cross-browser verification tracking", trackingErr);
+      }
+
+      const data = await signUp(email, password, fullName, tokenHash);
+
+      // An existing email returns an obfuscated user without identities: no tracking row exists.
+      if (rawToken && tokenHash && data.user?.identities?.length) {
+        saveVerificationToken(rawToken);
       }
 
       navigate({ to: "/verify-email", search: { email } });

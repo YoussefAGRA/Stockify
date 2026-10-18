@@ -766,10 +766,6 @@ export type Database = {
         Args: { p_token_hash: string }
         Returns: Json
       }
-      create_email_verification: {
-        Args: { p_token_hash: string; p_user_id: string }
-        Returns: undefined
-      }
       create_organization_invitation: {
         Args: {
           p_email: string
