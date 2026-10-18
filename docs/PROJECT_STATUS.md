@@ -28,7 +28,7 @@ Légende : ✅ opérationnel · 🟡 partiel · 🎭 démo uniquement · ❌ abs
 | Articles (catalogue) | ✅ | 🟡 CRUD scopé par organisation (3D-1) ; non testé contre une base réelle | `tenantTable.ts`, `e2e/tenant-data-scoping.spec.ts` |
 | Catégories | ✅ | 🟡 CRUD scopé par organisation (3D-1) | idem |
 | Fournisseurs | ✅ | 🟡 CRUD scopé ; requiert la migration `20261018100000` | idem |
-| Emplacements | ✅ | 🎭 liste vide en mode réel | `useLocations.ts` |
+| Emplacements | ✅ | 🟡 CRUD scopé (3D-2) ; requiert la migration `20261018110000` | `useInventoryData.ts`, `e2e/tenant-data-scoping.spec.ts` |
 | Mouvements de stock | ✅ | ❌ lecture mal mappée, création démo uniquement | `useCreateMovement` → `useDemoMutation` |
 | Commandes d'achat | ✅ | 🎭 | `usePurchaseOrders` |
 | Demandes d'inventaire | ✅ | 🎭 | `useRequests`, `ApprovalActions.tsx` |
@@ -60,7 +60,7 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 | P1-5 ✅ | Identifiant d'article non UUID (`item-${Date.now()}`) | `app.catalog.tsx` l.157 | Création rejetée (`22P02`) | `crypto.randomUUID()` | Test e2e (payload) |
 | P1-6 ✅ | Types générés `organization_id: string \| null` alors que la colonne est `NOT NULL` | `database.generated.ts` | Masque P1-1 au typecheck | Aligner les types | `npm run typecheck` |
 | P1-7 | Mouvements de stock : schéma (`direction`, `movement_type`, `reference_note`, `resulting_quantity`) ≠ mapper (`type`, `reference`, `notes`) ; pas de RPC atomique mouvement + quantité | `mapper.ts`, baseline l.363-375 | Historique illisible ; aucune garantie d'intégrité du stock | RPC `record_stock_movement` transactionnelle | Tests SQL + e2e |
-| P1-8 | Emplacements, commandes, demandes, notifications, membres : démo uniquement | §1 | Produit non utilisable en réel au-delà du catalogue | Brancher progressivement (Phase 3D-2+) | e2e par domaine |
+| P1-8 | Commandes, demandes, notifications, membres : démo uniquement (emplacements ✅ en 3D-2) | §1 | Produit non utilisable en réel au-delà du catalogue | Brancher progressivement (Phase 3D-2+) | e2e par domaine |
 | P1-9 | Base distante injoignable, aucun état de migration prouvé | `curl` → DNS non résolu | Impossible de valider le mode réel | **Action Product Owner** : réactiver/confirmer le projet Supabase | Connexion réelle |
 
 ### P2 — Moyenne
@@ -88,7 +88,7 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 | Phase | Objectif | Critères d'acceptation | Statut |
 |---|---|---|---|
 | **3D-1** | Accès données scopés par organisation et mapping correct pour articles, catégories, fournisseurs (P1-1 à P1-6) | Inserts avec `organization_id` actif ; lectures filtrées ; rechargement au changement d'organisation ; mapping conforme au schéma ; typecheck/lint/build/e2e verts | ✅ `e5fdb04` |
-| 3D-2 | Emplacements en mode réel | CRUD via repository scopé, e2e | À faire |
+| 3D-2 | Emplacements en mode réel | CRUD via repository scopé, e2e | ✅ `1d5295f` |
 | 3D-3 | Mouvements de stock atomiques (RPC SQL + mapping) ; quantité retirée des updates génériques (P1-7, P2-2) | RPC transactionnelle, quantité jamais négative, e2e | À faire |
 | 3D-4 | Commandes d'achat et réception (réception = mouvements via RPC) | e2e | À faire |
 | 3D-5 | Demandes d'inventaire et approbation | e2e | À faire |
@@ -111,6 +111,15 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 - Résultats : `npm run typecheck` 0 erreur · `npm run lint` 0 erreur, 11 warnings (inchangé) · `npm run build` OK · `npm run test:e2e` **18/18** à deux reprises consécutives.
 - Limite : tous les tests Supabase sont mockés (Playwright `page.route`). Aucune requête n'a été exécutée contre un vrai PostgreSQL.
 
+### 2026-10-18 — Phase 3D-2 (emplacements)
+
+- Constat : en mode réel, `useLocations` renvoyait toujours `[]` et les mutations échouaient (« Not in demo mode ») ; la table ne possédait ni `type`, ni `address`, ni `is_active`, ni `updated_at` ; les nouveaux emplacements avaient un identifiant non UUID ; deux implémentations de `useLocations` coexistaient.
+- Terminé : `1d5295f`. Migration `20261018110000` (additive, idempotente ; `type` des lignes existantes déduit de leur profondeur dans l'arborescence). Une seule implémentation de `useLocations`, scopée par organisation. La suppression d'un emplacement recharge aussi les articles (la base les détache via `ON DELETE SET NULL`).
+- Tests : contrat du mapper d'emplacements + scénario e2e lecture/création/suppression sur deux organisations.
+- Résultats : `typecheck` 0 erreur · `lint` 0 erreur, 11 warnings · `build` OK · `test:e2e` **19/19**.
+- Non fait, à prévoir : la hiérarchie (entrepôt > zone > allée > étagère > casier) n'est validée que par l'interface ; un trigger SQL pourra l'imposer une fois les tests SQL disponibles (3F).
+- Dette notée : `useInventoryData.ts`, `mapper.ts` et `tenant-data-scoping.spec.ts` dépassent la limite de 250 lignes fixée par `docs/agents.md` (les deux premiers la dépassaient déjà avant ces phases). À découper par domaine.
+
 ## 5. Migrations
 
 | Fichier | Contenu | Appliquée à distance ? |
@@ -118,10 +127,11 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 | `20260524000000_initial_schema_baseline.sql` → `20260807000000_consolidate_schema_and_rls.sql` | Schéma de base, rôles, RLS | Non vérifiable (base injoignable) |
 | `20261018000000_multi_tenant_organizations.sql` | Organisations, RLS multi-tenant | Non vérifiable |
 | `20261018100000_suppliers_rating_and_active.sql` | Ajout `suppliers.rating`, `suppliers.is_active` (additif, valeurs par défaut, rollback documenté) | **Non appliquée** |
+| `20261018110000_locations_type_address_active.sql` | Ajout `locations.type`, `address`, `is_active`, `updated_at` + trigger (additif, idempotent, rollback documenté) | **Non appliquée** |
 
 Ordre d'application : ordre lexicographique des fichiers de `supabase/migrations/`, après vérification de la cible.
 
 ## 6. Blocages et décisions attendues
 
 1. **Projet Supabase injoignable** : confirmer s'il est en pause, supprimé ou remplacé, et fournir l'URL/clé publique à jour dans `.env` (jamais dans Git).
-2. **Supabase local (Docker + CLI)** pour tester les migrations et le RLS : non disponible dans cet environnement à ce jour.
+2. **Supabase local (Docker + CLI)** pour tester les migrations et le RLS : installation en cours par le Product Owner (2026-10-18). Dès disponibilité : `supabase start`, application de toutes les migrations sur une base vierge, puis tests RLS multi-organisation (Phase 3F) avant de reprendre 3D-3 (RPC de mouvements de stock).
