@@ -21,7 +21,8 @@ import {
   mapItemToSupabaseInsert,
   mapItemUpdatesToSupabase,
   mapLocationFromSupabase,
-  mapLocationToSupabase,
+  mapLocationToSupabaseInsert,
+  mapLocationUpdatesToSupabase,
   mapMovementFromSupabase,
   mapMovementToSupabase,
   mapNotificationFromSupabase,
@@ -61,7 +62,7 @@ export class SupabaseRepository implements InventoryRepository {
     this.items = tenantTable<SupabaseItemRow>("items", organizationId);
     this.categories = tenantTable<SupabaseCategoryRow>("categories", organizationId);
     this.suppliers = tenantTable<SupabaseSupplierRow>("suppliers", organizationId);
-    this.locations = tenantTable<SupabaseLocationRow & Record<string, unknown>>("locations", organizationId);
+    this.locations = tenantTable<SupabaseLocationRow>("locations", organizationId);
     this.movements = tenantTable<SupabaseStockMovementRow & Record<string, unknown>>("stock_movements", organizationId);
     this.purchaseOrders = tenantTable<SupabasePurchaseOrderRow & Record<string, unknown>>("purchase_orders", organizationId);
     this.requests = tenantTable<SupabaseInventoryRequestRow & Record<string, unknown>>("inventory_requests", organizationId);
@@ -130,21 +131,17 @@ export class SupabaseRepository implements InventoryRepository {
     return true;
   }
 
-  // ─── Domains below are not yet wired to Supabase in the UI (Phase 3D-2+). ───
-  // They are organization-scoped already; their column mappings are reviewed
-  // when each domain goes live.
-
   async getLocations(): Promise<Location[]> {
     const rows = await this.locations.list();
     return rows.map(mapLocationFromSupabase);
   }
 
   async createLocation(location: Location): Promise<Location> {
-    return mapLocationFromSupabase(await this.locations.insert({ ...mapLocationToSupabase(location) }));
+    return mapLocationFromSupabase(await this.locations.insert(mapLocationToSupabaseInsert(location)));
   }
 
   async updateLocation(id: string, updates: Partial<Location>): Promise<Location | undefined> {
-    const row = await this.locations.update(id, updates as Record<string, unknown>);
+    const row = await this.locations.update(id, mapLocationUpdatesToSupabase(updates));
     return row ? mapLocationFromSupabase(row) : undefined;
   }
 
@@ -152,6 +149,10 @@ export class SupabaseRepository implements InventoryRepository {
     await this.locations.remove(id);
     return true;
   }
+
+  // ─── Domains below are not yet wired to Supabase in the UI (Phase 3D-3+). ───
+  // They are organization-scoped already; their column mappings are reviewed
+  // when each domain goes live.
 
   async getMovements(): Promise<StockMovement[]> {
     const rows = await this.movements.list();

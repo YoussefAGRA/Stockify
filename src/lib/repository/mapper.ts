@@ -3,6 +3,7 @@ import type {
   InventoryRequest,
   Item,
   Location,
+  LocationType,
   Notification,
   PurchaseOrder,
   StockMovement,
@@ -45,17 +46,9 @@ function mapDefinedKeys<TDomain extends object, TRow>(
   return row as TRow;
 }
 
-export interface SupabaseLocationRow {
-  id: string;
-  name: string;
-  type: Location["type"];
-  parent_id: string | null;
-  description: string;
-  address: string;
-  is_active: boolean;
-  created_at: string;
-  updated_at: string;
-}
+export type SupabaseLocationRow = Tables["locations"]["Row"];
+export type SupabaseLocationInsert = Omit<Tables["locations"]["Insert"], "organization_id">;
+export type SupabaseLocationUpdate = Omit<Tables["locations"]["Update"], "organization_id" | "id" | "created_at" | "updated_at">;
 
 export interface SupabaseStockMovementRow {
   id: string;
@@ -251,7 +244,18 @@ export function mapSupplierFromSupabase(row: SupabaseSupplierRow): Supplier {
   };
 }
 
-export function mapLocationToSupabase(location: Location): SupabaseLocationRow {
+const LOCATION_TYPES: readonly LocationType[] = ["warehouse", "zone", "aisle", "shelf", "bin"];
+
+const LOCATION_COLUMNS: { [K in keyof Location]?: (value: NonNullable<Location[K]> | null) => SupabaseLocationUpdate } = {
+  name: (v) => ({ name: v ?? "" }),
+  type: (v) => ({ type: v ?? "warehouse" }),
+  parentId: (v) => ({ parent_id: v }),
+  description: (v) => ({ description: v }),
+  address: (v) => ({ address: v }),
+  isActive: (v) => ({ is_active: v ?? true }),
+};
+
+export function mapLocationToSupabaseInsert(location: Location): SupabaseLocationInsert {
   return {
     id: location.id,
     name: location.name,
@@ -260,20 +264,22 @@ export function mapLocationToSupabase(location: Location): SupabaseLocationRow {
     description: location.description,
     address: location.address,
     is_active: location.isActive,
-    created_at: location.createdAt,
-    updated_at: location.updatedAt,
   };
+}
+
+export function mapLocationUpdatesToSupabase(updates: Partial<Location>): SupabaseLocationUpdate {
+  return mapDefinedKeys<Location, SupabaseLocationUpdate>(updates, LOCATION_COLUMNS);
 }
 
 export function mapLocationFromSupabase(row: SupabaseLocationRow): Location {
   return {
     id: row.id,
     name: row.name,
-    type: row.type,
+    type: LOCATION_TYPES.includes(row.type as LocationType) ? (row.type as LocationType) : "warehouse",
     parentId: row.parent_id,
-    description: row.description,
-    address: row.address,
-    isActive: row.is_active,
+    description: row.description ?? "",
+    address: row.address ?? "",
+    isActive: row.is_active ?? true,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

@@ -190,18 +190,39 @@ export function useUpdateRequest() {
   );
 }
 
+// ─── Location mutations ─────────────────────────────────
+function notifyLocationsChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("inventory:locations:changed"));
+  }
+}
+
 export function useCreateLocation() {
-  return useDemoMutation<Location>((store, data) => store.createLocation(data));
+  return useRepositoryMutation<Location>(
+    (store, data) => store.createLocation(data),
+    (repo, data) => repo.createLocation(data),
+    notifyLocationsChanged,
+  );
 }
 
 export function useUpdateLocation() {
-  return useDemoMutation<{ id: string; updates: Partial<Location> }>((store, { id, updates }) =>
-    store.updateLocation(id, updates),
+  return useRepositoryMutation<{ id: string; updates: Partial<Location> }>(
+    (store, { id, updates }) => store.updateLocation(id, updates),
+    (repo, { id, updates }) => repo.updateLocation(id, updates),
+    notifyLocationsChanged,
   );
 }
 
 export function useDeleteLocation() {
-  return useDemoMutation<string>((store, id) => store.deleteLocation(id));
+  return useRepositoryMutation<string>(
+    (store, id) => store.deleteLocation(id),
+    (repo, id) => repo.deleteLocation(id),
+    () => {
+      // The database detaches items (ON DELETE SET NULL), so items reload too.
+      notifyLocationsChanged();
+      notifyItemsChanged();
+    },
+  );
 }
 
 // ─── Category mutations ─────────────────────────────────

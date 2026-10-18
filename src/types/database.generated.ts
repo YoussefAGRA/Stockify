@@ -249,28 +249,40 @@ export type Database = {
       }
       locations: {
         Row: {
+          address: string | null
           created_at: string
           description: string | null
           id: string
+          is_active: boolean
           name: string
           organization_id: string
           parent_id: string | null
+          type: string
+          updated_at: string
         }
         Insert: {
+          address?: string | null
           created_at?: string
           description?: string | null
           id?: string
+          is_active?: boolean
           name: string
           organization_id: string
           parent_id?: string | null
+          type?: string
+          updated_at?: string
         }
         Update: {
+          address?: string | null
           created_at?: string
           description?: string | null
           id?: string
+          is_active?: boolean
           name?: string
           organization_id?: string
           parent_id?: string | null
+          type?: string
+          updated_at?: string
         }
         Relationships: [
           {

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useDemo } from "@/hooks/useDemo";
+import { useLocations } from "@/hooks/useInventoryData";
 import type { Location } from "@/types/inventory";
 
 export interface LocationTreeNode extends Location {
@@ -37,17 +37,7 @@ function buildTree(locations: Location[]): LocationTreeNode[] {
   return roots;
 }
 
-export function useLocations() {
-  const { isDemo, demoStore, version } = useDemo();
-
-  return useMemo(() => {
-    if (isDemo && demoStore) {
-      return { data: [...demoStore.getLocations()], isLoading: false, error: null };
-    }
-    return { data: [] as Location[], isLoading: false, error: null };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isDemo, demoStore, version]);
-}
+export { useLocations };
 
 export function useLocationTree() {
   const { data: locations } = useLocations();

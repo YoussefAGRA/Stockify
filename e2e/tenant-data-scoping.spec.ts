@@ -1,5 +1,8 @@
 import { expect, test, type Page } from "../playwright-fixture";
 import {
+  mapLocationFromSupabase,
+  mapLocationToSupabaseInsert,
+  mapLocationUpdatesToSupabase,
   mapItemFromSupabase,
   mapItemToSupabaseInsert,
   mapItemUpdatesToSupabase,
@@ -50,6 +53,21 @@ function itemRow(organizationId: string, id: string, name: string, sku: string):
   };
 }
 
+function locationRow(organizationId: string, id: string, name: string): Row {
+  return {
+    id,
+    organization_id: organizationId,
+    name,
+    type: "warehouse",
+    parent_id: null,
+    description: null,
+    address: null,
+    is_active: true,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+}
+
 function createMockJwt(userId: string, email: string): string {
   const toBase64Url = (obj: Record<string, unknown>) =>
     Buffer.from(JSON.stringify(obj)).toString("base64").replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
@@ -78,6 +96,10 @@ async function setupTwoOrganizationMock(page: Page) {
       items: [
         itemRow(ORG_ALPHA, "a1a1a1a1-0000-4000-8000-000000000001", "Alpha Widget", "ALPHA-001"),
         itemRow(ORG_BETA, "b1b1b1b1-0000-4000-8000-000000000001", "Beta Gadget", "BETA-001"),
+      ],
+      locations: [
+        locationRow(ORG_ALPHA, "a2a2a2a2-0000-4000-8000-000000000001", "Alpha Main Warehouse"),
+        locationRow(ORG_BETA, "b2b2b2b2-0000-4000-8000-000000000001", "Beta Depot"),
       ],
     } as Record<string, Row[]>,
     requests: [] as RecordedRequest[],
@@ -175,7 +197,7 @@ async function setupTwoOrganizationMock(page: Page) {
     if (method === "GET") return reply(wantsObject ? (matching[0] ?? null) : matching);
 
     if (method === "POST" && body) {
-      const created = { ...itemRow(String(body.organization_id), String(body.id), "", ""), ...body };
+      const created = { created_at: "2026-02-01T00:00:00.000Z", updated_at: "2026-02-01T00:00:00.000Z", ...body };
       state.tables[table] = [...rows, created];
       return reply(wantsObject ? created : [created], 201);
     }
@@ -183,6 +205,11 @@ async function setupTwoOrganizationMock(page: Page) {
     if (method === "PATCH" && body) {
       const updated = matching.map((row) => Object.assign(row, body));
       return reply(wantsObject ? (updated[0] ?? null) : updated);
+    }
+
+    if (method === "DELETE") {
+      state.tables[table] = rows.filter((row) => !matching.includes(row));
+      return route.fulfill({ status: 204, body: "" });
     }
 
     return reply([]);
@@ -207,7 +234,7 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("unit contract: item and supplier mappers match the database columns", () => {
+test("unit contract: item, supplier and location mappers match the database columns", () => {
   const item: Item = {
     id: "c0c0c0c0-0000-4000-8000-000000000001",
     sku: "SKU-1",
@@ -299,6 +326,41 @@ test("unit contract: item and supplier mappers match the database columns", () =
     }),
   ).toMatchObject({ contactName: "", leadTimeDays: 0, isActive: false });
 
+  // Locations: hierarchy type, address and active flag exist since migration 20261018110000.
+  const locationInsert = mapLocationToSupabaseInsert({
+    id: "e0e0e0e0-0000-4000-8000-000000000001",
+    name: "Zone A",
+    type: "zone",
+    parentId: "e0e0e0e0-0000-4000-8000-000000000000",
+    description: "",
+    address: "",
+    isActive: false,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+  });
+  expect(locationInsert).toMatchObject({ type: "zone", parent_id: "e0e0e0e0-0000-4000-8000-000000000000", is_active: false });
+  expect(locationInsert).not.toHaveProperty("organization_id");
+  expect(Object.keys(locationInsert).some((key) => /[A-Z]/.test(key))).toBe(false);
+  expect(mapLocationUpdatesToSupabase({ name: "Zone B", parentId: null, isActive: true, updatedAt: "x" })).toEqual({
+    name: "Zone B",
+    parent_id: null,
+    is_active: true,
+  });
+  expect(
+    mapLocationFromSupabase({
+      id: "l1",
+      name: "Legacy",
+      type: "mezzanine",
+      parent_id: null,
+      description: null,
+      address: null,
+      is_active: true,
+      organization_id: ORG_ALPHA,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z",
+    }),
+  ).toMatchObject({ type: "warehouse", description: "", address: "" });
+
   // Filtering semantics are shared by demo and Supabase sources.
   expect(filterItems([item, { ...item, id: "2", name: "Nut", sku: "N-1" }], { search: "bol" }).map((i) => i.id)).toEqual([
     item.id,
@@ -353,4 +415,40 @@ test("catalog reads, creates and edits only within the active organization, and 
   await expect(page.getByText("Alpha Bracket")).toHaveCount(0);
   const betaReads = state.requests.filter((r) => r.table === "items" && r.method === "GET" && r.url.includes(ORG_BETA));
   expect(betaReads.length).toBeGreaterThan(0);
+});
+
+test("locations are read, created and deleted only within the active organization", async ({ page }) => {
+  const state = await setupTwoOrganizationMock(page);
+  await signIn(page);
+
+  // 1. Reads are filtered by the active organization (previously: always an empty list in real mode).
+  await page.goto("/app/locations");
+  await expect(page.getByText("Alpha Main Warehouse")).toBeVisible();
+  await expect(page.getByText("Beta Depot")).toHaveCount(0);
+  const reads = state.requests.filter((r) => r.table === "locations" && r.method === "GET");
+  expect(reads.length).toBeGreaterThan(0);
+  for (const read of reads) expect(read.url).toContain(`organization_id=eq.${ORG_ALPHA}`);
+
+  // 2. Create: active organization, UUID id, existing columns only.
+  await page.getByRole("button", { name: "New Location" }).click();
+  await page.getByLabel("Name").fill("Alpha Overflow");
+  await page.getByRole("button", { name: "Create", exact: true }).click();
+  await expect(page.getByText("Location created")).toBeVisible();
+
+  const insert = state.requests.find((r) => r.table === "locations" && r.method === "POST");
+  expect(insert?.body).toMatchObject({ organization_id: ORG_ALPHA, name: "Alpha Overflow", type: "warehouse", is_active: true });
+  expect(String(insert?.body?.id)).toMatch(UUID_RE);
+  expect(insert?.body).not.toHaveProperty("created_at");
+  expect(Object.keys(insert?.body ?? {}).some((key) => /[A-Z]/.test(key))).toBe(false);
+  await expect(page.getByText("Alpha Overflow")).toBeVisible();
+
+  // 3. Delete is constrained to the active organization.
+  const overflowId = String(insert?.body?.id);
+  await page.getByRole("treeitem", { name: /Alpha Overflow/ }).getByLabel("Delete location").click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByText(/Location "Alpha Overflow" deleted/)).toBeVisible();
+  const removal = state.requests.find((r) => r.table === "locations" && r.method === "DELETE");
+  expect(removal?.url).toContain(`organization_id=eq.${ORG_ALPHA}`);
+  expect(removal?.url).toContain(`id=eq.${overflowId}`);
+  await expect(page.getByText("Alpha Overflow")).toHaveCount(0);
 });
