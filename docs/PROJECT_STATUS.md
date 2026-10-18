@@ -1,0 +1,127 @@
+# Stockify — État réel du projet
+
+> Document de suivi unique. Il remplace, pour l'état du projet, `docs/progress.md`
+> et `docs/current-phase.json` (ces fichiers décrivent l'avancement des PRD de
+> l'**interface en mode démo**, pas l'état du produit connecté à Supabase).
+> Les rapports `STOCKIFY_*_REPORT.md` à la racine restent l'historique détaillé
+> des phases précédentes.
+
+- **Dernière mise à jour** : 2026-10-18
+- **Branche de travail** : `feat/frontend-redesign-foundation`
+- **Base Supabase distante** : injoignable depuis l'environnement de développement
+  (`Could not resolve host` sur l'URL du projet, alors que l'accès réseau général
+  fonctionne). Projet probablement mis en pause ou supprimé. **Aucune migration
+  n'est vérifiée comme appliquée à distance.**
+
+---
+
+## 1. Matrice fonctionnelle (état vérifié dans le code)
+
+Légende : ✅ opérationnel · 🟡 partiel · 🎭 démo uniquement · ❌ absent/cassé
+
+| Domaine | Mode démo | Mode réel (Supabase) | Preuve |
+|---|---|---|---|
+| Landing, i18n en/fr/ar | ✅ | ✅ | `src/routes/index.tsx`, `src/i18n` |
+| Inscription / connexion / vérification email | — | 🟡 (non testé contre un vrai backend) | `src/contexts/AuthContext.tsx`, e2e mockés |
+| Organisations, onboarding, invitations (acceptation) | ✅ | 🟡 (SQL + UI, e2e mockés) | `20261018000000_multi_tenant_organizations.sql`, `app.onboarding.tsx` |
+| Rôles par organisation | ✅ | 🟡 | `RoleContext.tsx`, `usePermissions.tsx` |
+| Articles (catalogue) | ✅ | 🟡 CRUD scopé par organisation (3D-1) ; non testé contre une base réelle | `tenantTable.ts`, `e2e/tenant-data-scoping.spec.ts` |
+| Catégories | ✅ | 🟡 CRUD scopé par organisation (3D-1) | idem |
+| Fournisseurs | ✅ | 🟡 CRUD scopé ; requiert la migration `20261018100000` | idem |
+| Emplacements | ✅ | 🎭 liste vide en mode réel | `useLocations.ts` |
+| Mouvements de stock | ✅ | ❌ lecture mal mappée, création démo uniquement | `useCreateMovement` → `useDemoMutation` |
+| Commandes d'achat | ✅ | 🎭 | `usePurchaseOrders` |
+| Demandes d'inventaire | ✅ | 🎭 | `useRequests`, `ApprovalActions.tsx` |
+| Notifications | ✅ | 🎭 | `useNotifications.ts` |
+| Gestion des membres / invitations (admin) | ✅ | 🎭 | `UserManagement.tsx` lit `demoStore` |
+| Champs personnalisés, préférences | ✅ | 🎭 | `CustomFieldManager.tsx`, `ReorderDefaults.tsx` |
+| Analytique, IA (prévisions, anomalies) | ✅ (calcul local) | 🟡 dépend des données ci-dessus | `src/lib/*-engine.ts` |
+| Abonnements / facturation | ❌ | ❌ | page Pricing statique |
+
+---
+
+## 2. Audit — problèmes confirmés
+
+### P0 — Critique
+
+Aucun défaut P0 confirmé dans le code. L'isolation entre organisations repose sur
+des politiques RLS `is_org_member` / `has_org_role` sur toutes les tables métier
+(migration 3B) ; elle **n'a pas été testée contre une base réelle** (pas de tests
+SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
+
+### P1 — Élevée
+
+| # | Problème | Preuves | Impact | Correction | Vérification |
+|---|---|---|---|---|---|
+| P1-1 ✅ | Les écritures n'envoient jamais `organization_id`, devenu `NOT NULL` sans valeur par défaut | `supabaseRepository.ts`, `mapper.ts` (aucune occurrence), migration 3B l.344-355 | Toute création d'article, catégorie, fournisseur échoue (`23502`) une fois la migration 3B appliquée | Repository scopé par organisation active | Test e2e : payload d'insertion contient l'organisation active |
+| P1-2 ✅ | Les lectures ne filtrent pas par organisation active | `src/lib/supabase/*.ts` `select("*")` | Un utilisateur membre de 2 organisations voit les données mélangées des deux (RLS autorise les deux) et peut éditer l'une depuis l'autre | `.eq("organization_id", activeOrgId)` + rechargement au changement d'organisation | Test e2e : URL de lecture filtrée + rechargement après changement |
+| P1-3 ✅ | Mapping fournisseurs incompatible avec le schéma (`rating`, `is_active` inexistants) | `mapSupplierToSupabase` vs `suppliers` (baseline l.185-198) | Création fournisseur rejetée par PostgREST (`PGRST204`) | Migration additive `rating`, `is_active` + mapping strict | Test unitaire du mapper |
+| P1-4 ✅ | Mises à jour d'articles/fournisseurs envoyées en camelCase brut | `updateItem(id, updates as never)` | `PGRST204` sur toute édition / archivage | Mapper partiel camelCase → snake_case | Test unitaire + e2e |
+| P1-5 ✅ | Identifiant d'article non UUID (`item-${Date.now()}`) | `app.catalog.tsx` l.157 | Création rejetée (`22P02`) | `crypto.randomUUID()` | Test e2e (payload) |
+| P1-6 ✅ | Types générés `organization_id: string \| null` alors que la colonne est `NOT NULL` | `database.generated.ts` | Masque P1-1 au typecheck | Aligner les types | `npm run typecheck` |
+| P1-7 | Mouvements de stock : schéma (`direction`, `movement_type`, `reference_note`, `resulting_quantity`) ≠ mapper (`type`, `reference`, `notes`) ; pas de RPC atomique mouvement + quantité | `mapper.ts`, baseline l.363-375 | Historique illisible ; aucune garantie d'intégrité du stock | RPC `record_stock_movement` transactionnelle | Tests SQL + e2e |
+| P1-8 | Emplacements, commandes, demandes, notifications, membres : démo uniquement | §1 | Produit non utilisable en réel au-delà du catalogue | Brancher progressivement (Phase 3D-2+) | e2e par domaine |
+| P1-9 | Base distante injoignable, aucun état de migration prouvé | `curl` → DNS non résolu | Impossible de valider le mode réel | **Action Product Owner** : réactiver/confirmer le projet Supabase | Connexion réelle |
+
+### P2 — Moyenne
+
+| # | Problème | Preuves | Correction recommandée |
+|---|---|---|---|
+| P2-1 | Un admin peut insérer directement n'importe quel `user_id` dans son organisation (sans invitation ni consentement) et modifier `user_id` d'une ligne de membre | Politiques `Org admins can insert/update members` | Restreindre INSERT au RPC d'invitation ; interdire la modification de `user_id` (trigger d'immuabilité) |
+| P2-2 | `quantity_on_hand` modifiable directement par UPDATE client (formulaire article) sans mouvement | `items` UPDATE policy, `ItemFormSheet` | Retirer la quantité des mises à jour génériques ; passer par la RPC de mouvement |
+| P2-3 | Pas de tests SQL/RLS automatisés (isolation inter-organisations non prouvée) | aucun test `supabase/tests` | pgTAP ou script SQL avec deux organisations, via Supabase local |
+| P2-4 | Pas de runner de tests unitaires : les tests de contrat sont dans Playwright | `e2e/*.spec.ts` | Acceptable à court terme ; envisager Vitest plus tard |
+| P2-5 | Cache de données maison (événements `window`) au lieu de `@tanstack/react-query`, pourtant installé | `useInventoryData.ts` | Migration progressive vers React Query |
+| P2-6 | `docs/progress.md` déclare « 28 PRD terminés » | `docs/progress.md` | Clarifié : ce suivi fait foi |
+| P2-7 | Mode démo et mode réel mélangés dans les composants (`demoStore` dans 7 composants) | `grep demoStore src/components` | Passer par les hooks/repository |
+
+### P3 — Faible
+
+- Clé Supabase *publishable* présente dans l'historique Git (`2d74b61`) : non secrète par conception, pas d'action urgente.
+- Fichiers parasites suivis par Git : `src/lib/Visual Studio Code.lnk`, `scratch/fixSupabase.cjs`, `test-auth.js`, `test-plan.json`.
+- 11 warnings ESLint `react-refresh/only-export-components`.
+
+---
+
+## 3. Feuille de route priorisée
+
+| Phase | Objectif | Critères d'acceptation | Statut |
+|---|---|---|---|
+| **3D-1** | Accès données scopés par organisation et mapping correct pour articles, catégories, fournisseurs (P1-1 à P1-6) | Inserts avec `organization_id` actif ; lectures filtrées ; rechargement au changement d'organisation ; mapping conforme au schéma ; typecheck/lint/build/e2e verts | ✅ `e5fdb04` |
+| 3D-2 | Emplacements en mode réel | CRUD via repository scopé, e2e | À faire |
+| 3D-3 | Mouvements de stock atomiques (RPC SQL + mapping) ; quantité retirée des updates génériques (P1-7, P2-2) | RPC transactionnelle, quantité jamais négative, e2e | À faire |
+| 3D-4 | Commandes d'achat et réception (réception = mouvements via RPC) | e2e | À faire |
+| 3D-5 | Demandes d'inventaire et approbation | e2e | À faire |
+| 3E | Gestion des membres/invitations dans Settings ; durcissement P2-1 | Invitations via RPC, e2e | À faire |
+| 3F | Tests RLS multi-organisation sur Supabase local (P2-3) | Accès croisé refusé, prouvé par test | Bloqué : Docker/Supabase CLI à confirmer |
+| 4 | Notifications réelles, préférences et champs personnalisés persistés | | À faire |
+| 5 | Observabilité, performance, documentation utilisateur, déploiement | | À faire |
+| 6 | Essai gratuit, abonnements, facturation | Décision Product Owner requise | À faire |
+
+---
+
+## 4. Journal d'exécution
+
+### 2026-10-18 — Audit et Phase 3D-1
+
+- Contrôles de référence avant modification : `npm run typecheck` 0 erreur ; `npm run lint` 0 erreur, 11 warnings.
+- Constat : la suite E2E n'était pas fiable sur un serveur de dev froid (le test « unauthenticated session cannot access private routes » échouait aussi sur `HEAD`). Corrigé par `01df655` (pré-chauffage `e2e/global-setup.ts`, délai d'assertion 15 s, aucune assertion affaiblie).
+- Phase 3D-1 terminée : `e5fdb04`. Corrige P1-1 à P1-6, plus deux défauts trouvés en cours de route : édition d'un article sans catégorie/fournisseur/emplacement bloquée silencieusement par la validation, et import CSV qui comptait comme réussies des créations échouées.
+- Nouveau test : `e2e/tenant-data-scoping.spec.ts` (contrat du mapper ; lecture/création/édition/changement d'organisation sur deux organisations). Vérifié par mutation : sans le filtre `organization_id`, le test échoue (les données de Beta apparaissent dans Alpha).
+- Résultats : `npm run typecheck` 0 erreur · `npm run lint` 0 erreur, 11 warnings (inchangé) · `npm run build` OK · `npm run test:e2e` **18/18** à deux reprises consécutives.
+- Limite : tous les tests Supabase sont mockés (Playwright `page.route`). Aucune requête n'a été exécutée contre un vrai PostgreSQL.
+
+## 5. Migrations
+
+| Fichier | Contenu | Appliquée à distance ? |
+|---|---|---|
+| `20260524000000_initial_schema_baseline.sql` → `20260807000000_consolidate_schema_and_rls.sql` | Schéma de base, rôles, RLS | Non vérifiable (base injoignable) |
+| `20261018000000_multi_tenant_organizations.sql` | Organisations, RLS multi-tenant | Non vérifiable |
+| `20261018100000_suppliers_rating_and_active.sql` | Ajout `suppliers.rating`, `suppliers.is_active` (additif, valeurs par défaut, rollback documenté) | **Non appliquée** |
+
+Ordre d'application : ordre lexicographique des fichiers de `supabase/migrations/`, après vérification de la cible.
+
+## 6. Blocages et décisions attendues
+
+1. **Projet Supabase injoignable** : confirmer s'il est en pause, supprimé ou remplacé, et fournir l'URL/clé publique à jour dans `.env` (jamais dans Git).
+2. **Supabase local (Docker + CLI)** pour tester les migrations et le RLS : non disponible dans cet environnement à ce jour.

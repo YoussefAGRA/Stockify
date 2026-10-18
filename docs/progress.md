@@ -22,3 +22,5 @@
 - CatalogFilters already had mobile sheet pattern — reused across all filter components
 - BottomNav needs pb-20 on main content to avoid overlap on mobile
 - Onboarding tour uses data-tour attributes and localStorage for persistence
+
+> **Note (2026-10-18)** : ces PRD décrivent l'interface en mode démo. L'état réel du produit (mode Supabase) est suivi dans `docs/PROJECT_STATUS.md`.
