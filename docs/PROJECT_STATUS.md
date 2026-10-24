@@ -6,7 +6,7 @@
 > Les rapports `STOCKIFY_*_REPORT.md` à la racine restent l'historique détaillé
 > des phases précédentes.
 
-- **Dernière mise à jour** : 2026-10-18
+- **Dernière mise à jour** : 2026-10-24
 - **Branche de travail** : `feat/frontend-redesign-foundation`
 - **Base Supabase distante** : injoignable depuis l'environnement de développement
   (`Could not resolve host` sur l'URL du projet, alors que l'accès réseau général
@@ -126,6 +126,19 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 - Preuves d'équivalence : lignes de code identiques à `HEAD` (hors imports), noms exportés identiques, `typecheck` 0 erreur, `lint` mêmes 11 warnings préexistants, `test:e2e` **19/19**, `build` OK.
 - Reste au-dessus de 250 lignes : `e2e/tenant-data-scoping.spec.ts` (fichier de test, 454 lignes) ; à découper quand le mock Supabase sera mutualisé entre les specs (le même mock d'authentification est aujourd'hui dupliqué dans 3 fichiers).
 
+### 2026-10-18 — Sécurisation du suivi de vérification email
+
+- `9c8fef2`, `2f71ca5`, `bb9514b` : suppression de la RPC `create_email_verification` (appelable par `anon` pour n'importe quel `user_id`), remplacée par un trigger sur `auth.users` dans la transaction d'inscription ; hash retiré de `auth.identities` ; hash inconnu signalé `unknown` et non plus `expired`.
+- Tests : `supabase/tests/email_verification_tracking.test.sql` (pgTAP, 41 assertions). **Exécution non prouvée** à ce jour.
+
+### 2026-10-24 — Stabilisation Supabase local
+
+- Audit de reprise : `typecheck` 0 erreur · `lint` 0 erreur, 11 warnings · `test:e2e` 18/19 puis 12/12 en relançant `auth-roles.spec.ts` deux fois (dépassement du délai de 30 s sur serveur froid, pas de régression).
+- Migration TRUNCATE renumérotée `20261018150000` (elle était en `120000`, avant deux migrations déjà committées), sans `BEGIN`/`COMMIT` explicites, rollback documenté. Test `supabase/tests/truncate_privileges.test.sql` (pgTAP, 12 assertions).
+- `supabase/config.toml` suivi : `site_url` et redirections alignés sur le serveur de dev (`127.0.0.1:8080`), confirmations email activées en local (Mailpit, port 54324) pour exercer le parcours `/verify-email`.
+- `.gitignore` : sauvegardes `.env.*`, `supabase/*.backup`, `.supabase-remote-link-backup-*/` et snippets Studio ignorés.
+- Reste à faire : `supabase db reset` sur base locale vierge puis `supabase test db` (Docker arrêté au moment de la stabilisation).
+
 ## 5. Migrations
 
 | Fichier | Contenu | Appliquée à distance ? |
@@ -134,6 +147,11 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 | `20261018000000_multi_tenant_organizations.sql` | Organisations, RLS multi-tenant | Non vérifiable |
 | `20261018100000_suppliers_rating_and_active.sql` | Ajout `suppliers.rating`, `suppliers.is_active` (additif, valeurs par défaut, rollback documenté) | **Non appliquée** |
 | `20261018110000_locations_type_address_active.sql` | Ajout `locations.type`, `address`, `is_active`, `updated_at` + trigger (additif, idempotent, rollback documenté) | **Non appliquée** |
+| `20261018130000_secure_email_verification_tracking.sql` | Trigger de suivi sur `auth.users`, suppression de `create_email_verification`, FK différée | **Non appliquée** |
+| `20261018140000_strip_verification_hash_from_identities.sql` | Trigger sur `auth.identities`, statut `unknown` dans `check_email_confirmed_status` | **Non appliquée** |
+| `20261018150000_restrict_truncate_privileges.sql` | Retrait de `TRUNCATE` à `anon`/`authenticated` (tables existantes et futures) | **Non appliquée** |
+
+Tests pgTAP (`supabase/tests/`) : `email_verification_tracking.test.sql` (41), `truncate_privileges.test.sql` (12). Commande : `npx supabase test db`.
 
 Ordre d'application : ordre lexicographique des fichiers de `supabase/migrations/`, après vérification de la cible.
 
