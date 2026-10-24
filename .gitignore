@@ -25,6 +25,8 @@ test-results/
 .env
 .env.local
 .env.*.local
+.env.*
+!.env.example
 
 # Wrangler / Cloudflare
 .wrangler/
@@ -32,6 +34,10 @@ test-results/
 
 # Supabase CLI local temporary files
 supabase/.temp/
+# Supabase Studio local SQL snippets and local backups (may identify the remote project)
+supabase/snippets/
+supabase/*.backup
+.supabase-remote-link-backup-*/
 
 # Editor directories and files
 .vscode/*
