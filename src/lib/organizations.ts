@@ -63,6 +63,7 @@ export type OrganizationErrorCode =
   | "invitation_not_pending"
   | "invitation_expired"
   | "invitation_email_mismatch"
+  | "email_not_confirmed"
   | "membership_not_active"
   | "forbidden"
   | "network"
@@ -178,6 +179,13 @@ export function mapSupabaseOrgError(err: unknown): OrganizationServiceError {
     return new OrganizationServiceError(
       "This invitation was sent to a different email address than your signed-in account.",
       "invitation_email_mismatch",
+      status,
+    );
+  }
+  if (lower.includes("email_not_confirmed")) {
+    return new OrganizationServiceError(
+      "Confirm your email address before accepting an invitation.",
+      "email_not_confirmed",
       status,
     );
   }

@@ -33,7 +33,7 @@ Légende : ✅ opérationnel · 🟡 partiel · 🎭 démo uniquement · ❌ abs
 | Commandes d'achat | ✅ | 🎭 | `usePurchaseOrders` |
 | Demandes d'inventaire | ✅ | 🎭 | `useRequests`, `ApprovalActions.tsx` |
 | Notifications | ✅ | 🎭 | `useNotifications.ts` |
-| Gestion des membres / invitations (admin) | ✅ | 🎭 | `UserManagement.tsx` lit `demoStore` |
+| Gestion des membres / invitations (admin) | ✅ | 🟡 liste, invitation, rôle, désactivation, révocation, page `/invite` ; e2e mockés + pgTAP ; envoi d'email à configurer | `OrganizationMembersPanel.tsx`, `supabase/functions/invite-member`, `20261025100000` |
 | Champs personnalisés, préférences | ✅ | 🎭 | `CustomFieldManager.tsx`, `ReorderDefaults.tsx` |
 | Analytique, IA (prévisions, anomalies) | ✅ (calcul local) | 🟡 dépend des données ci-dessus | `src/lib/*-engine.ts` |
 | Abonnements / facturation | ❌ | ❌ | page Pricing statique |
@@ -139,6 +139,15 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 - `.gitignore` : sauvegardes `.env.*`, `supabase/*.backup`, `.supabase-remote-link-backup-*/` et snippets Studio ignorés.
 - Reste à faire : `supabase db reset` sur base locale vierge puis `supabase test db` (Docker arrêté au moment de la stabilisation).
 
+### 2026-10-25 — Membres et invitations en mode réel
+
+- Constat : Settings > Users ne lisait que `demoStore` (liste vide en mode réel) ; aucune interface n'appelait `create_organization_invitation` ; aucun email d'invitation ; `anon` pouvait exécuter toutes les fonctions de membre (vérifié sur Supabase local) ; un admin pouvait insérer un `user_id` arbitraire et réassigner une adhésion ; `token_hash` lisible par les admins ; acceptation possible sans email confirmé ; le lien `?invite=` restait dans l'URL et était perdu sans session.
+- Migration `20261025100000` (additive, rollback documenté) : retrait d'EXECUTE à `anon`, adhésions créées uniquement par les RPC, mise à jour limitée à `role`/`status` et `user_id` immuable, invitations écrites uniquement par RPC sans lecture de `token_hash`, RPC `revoke_organization_invitation` et `list_organization_members` (admin), email confirmé exigé à l'acceptation.
+- Edge Function `invite-member` (Resend) : jeton généré côté serveur, seul son hash est stocké, lien `/invite#token=…` (fragment jamais envoyé au serveur), invitation révoquée et 502 si l'envoi échoue, 503 sans création si l'envoi n'est pas configuré.
+- Frontend : `OrganizationMembersPanel` (mode réel, mode démo inchangé dans `DemoUserManagement`), service `src/lib/supabase/members.ts`, hook `useOrganizationMembers`, route `/invite`, reprise après connexion.
+- Tests : pgTAP `organization_invitations.test.sql` 55/55, `email_verification_tracking` 41/41 et `truncate_privileges` 12/12, exécutés dans une transaction annulée sur Supabase local avec les migrations `150000` et `20261025100000` (non enregistrées dans l'historique local) ; e2e `organization-members.spec.ts` 6/6 ; suite complète 23/25 puis `auth-roles` 6/6 relancé seul (instabilité de démarrage à froid connue).
+- Reste à faire : appliquer les migrations sur une base locale vierge (`db reset`, à décider), configurer Resend et le domaine d'envoi, tester l'envoi réel.
+
 ## 5. Migrations
 
 | Fichier | Contenu | Appliquée à distance ? |
@@ -150,8 +159,9 @@ SQL/pgTAP, base distante injoignable). Ce n'est donc pas une garantie prouvée.
 | `20261018130000_secure_email_verification_tracking.sql` | Trigger de suivi sur `auth.users`, suppression de `create_email_verification`, FK différée | **Non appliquée** |
 | `20261018140000_strip_verification_hash_from_identities.sql` | Trigger sur `auth.identities`, statut `unknown` dans `check_email_confirmed_status` | **Non appliquée** |
 | `20261018150000_restrict_truncate_privileges.sql` | Retrait de `TRUNCATE` à `anon`/`authenticated` (tables existantes et futures) | **Non appliquée** |
+| `20261025100000_harden_organization_membership.sql` | Membres et invitations : RPC seulement, `user_id` immuable, `token_hash` non lisible, révocation, listing admin, email confirmé requis, plus d'EXECUTE pour `anon` | **Non appliquée** |
 
-Tests pgTAP (`supabase/tests/`) : `email_verification_tracking.test.sql` (41), `truncate_privileges.test.sql` (12). Commande : `npx supabase test db`.
+Tests pgTAP (`supabase/tests/`) : `email_verification_tracking.test.sql` (41), `truncate_privileges.test.sql` (12), `organization_invitations.test.sql` (55). Commande : `npx supabase test db`.
 
 Ordre d'application : ordre lexicographique des fichiers de `supabase/migrations/`, après vérification de la cible.
 

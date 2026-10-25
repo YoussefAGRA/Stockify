@@ -10,6 +10,12 @@ import { useTranslation } from "react-i18next";
 import { LanguageSelector } from "@/components/shared/LanguageSelector";
 import { useAuth } from "@/hooks/useAuth";
 import { useDemo } from "@/hooks/useDemo";
+import { getPendingInvitationToken } from "@/lib/pending-invitation";
+
+/** An invitation link opened before signing in resumes on /invite. */
+function postLoginDestination(): "/invite" | "/app/dashboard" {
+  return getPendingInvitationToken() ? "/invite" : "/app/dashboard";
+}
 
 interface LoginSearch {
   email?: string;
@@ -40,7 +46,7 @@ function LoginPage() {
   useEffect(() => {
     if (!authLoading && user) {
       if (isDemo) exitDemoMode();
-      navigate({ to: "/app/dashboard", replace: true });
+      navigate({ to: postLoginDestination(), replace: true });
     }
   }, [authLoading, exitDemoMode, isDemo, navigate, user]);
 
@@ -52,7 +58,7 @@ function LoginPage() {
     try {
       await signInWithEmail(email, password);
       if (isDemo) exitDemoMode();
-      navigate({ to: "/app/dashboard" });
+      navigate({ to: postLoginDestination() });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Unable to sign in.";
       setError(message);

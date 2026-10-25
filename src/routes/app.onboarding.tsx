@@ -71,8 +71,10 @@ function OnboardingPage() {
     if (nextToken) {
       setInvitationToken(nextToken);
       setMode("join");
+      // Keep the token in the form only, not in the address bar or browser history.
+      void navigate({ to: "/app/onboarding", search: {}, replace: true });
     }
-  }, [search.invite, search.token]);
+  }, [navigate, search.invite, search.token]);
 
   useEffect(() => {
     if (orgInitialized && !orgLoading && activeOrganization?.id) {
@@ -96,6 +98,8 @@ function OnboardingPage() {
         return t("onboarding.errors.expired");
       case "invitation_email_mismatch":
         return t("onboarding.errors.emailMismatch");
+      case "email_not_confirmed":
+        return t("onboarding.errors.emailNotConfirmed");
       case "forbidden":
       case "unauthenticated":
         return t("onboarding.errors.forbidden");
