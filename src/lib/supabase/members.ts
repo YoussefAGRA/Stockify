@@ -1,6 +1,7 @@
-import { FunctionsHttpError } from "@supabase/supabase-js";
+import { FunctionsFetchError, FunctionsHttpError, FunctionsRelayError } from "@supabase/supabase-js";
 import { supabase } from "./client";
 import {
+  classifyInviteFunctionFailure,
   INVITATION_COLUMNS,
   mapInvitationRow,
   mapMemberError,
@@ -49,8 +50,16 @@ async function readFunctionError(error: unknown): Promise<MemberServiceError> {
   if (error instanceof FunctionsHttpError) {
     const response = error.context as Response | undefined;
     const body = await response?.json().catch(() => null);
-    const code = body && typeof body.code === "string" ? body.code : "";
-    return mapMemberError({ code, message: code || error.message, status: response?.status });
+    const code = body && typeof body.code === "string" ? body.code : undefined;
+    if (import.meta.env.DEV && !code) {
+      // Gateway answers (no `code`) carry no token or secret, only the HTTP status and a short reason.
+      console.warn("[invite-member] unavailable:", response?.status, body?.message ?? "");
+    }
+    return classifyInviteFunctionFailure({ kind: "http", status: response?.status, code });
+  }
+  if (error instanceof FunctionsFetchError || error instanceof FunctionsRelayError) {
+    if (import.meta.env.DEV) console.warn("[invite-member] unreachable:", error.name);
+    return classifyInviteFunctionFailure({ kind: error instanceof FunctionsFetchError ? "network" : "relay" });
   }
   return mapMemberError(error);
 }

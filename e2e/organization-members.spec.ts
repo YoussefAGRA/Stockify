@@ -5,6 +5,7 @@ import {
   mapInvitationRow,
   mapMemberError,
   validateInvitationInput,
+  classifyInviteFunctionFailure,
   type OrganizationMemberSummary,
 } from "../src/lib/members";
 import { hashInvitationToken as hashInWebApp } from "../src/lib/organizations";
@@ -50,7 +51,7 @@ interface MockState {
   email: string;
   orgs: OrgFixture[];
   activeOrganizationId: string | null;
-  inviteOutcome: "ok" | "email_delivery_failed" | "email_not_configured";
+  inviteOutcome: "ok" | "email_delivery_failed" | "email_not_configured" | "gateway_unavailable" | "already_pending";
   inviteBodies: Record<string, unknown>[];
   listCalls: string[];
   patchRequests: { url: string; body: Record<string, unknown> }[];
@@ -116,6 +117,15 @@ async function setupMock(page: Page, initial: Partial<MockState> & { orgs: OrgFi
   await page.route("**/functions/v1/invite-member", async (route) => {
     const body = route.request().postDataJSON() as Record<string, unknown>;
     state.inviteBodies.push(body);
+    if (state.inviteOutcome === "gateway_unavailable") {
+      // What the local gateway answers when the Edge runtime is not running: no `code`.
+      await route.fulfill(json({ message: "name resolution failed" }, 503));
+      return;
+    }
+    if (state.inviteOutcome === "already_pending") {
+      await route.fulfill(json({ code: "invitation_already_pending" }, 409));
+      return;
+    }
     if (state.inviteOutcome !== "ok") {
       await route.fulfill(json({ code: state.inviteOutcome }, state.inviteOutcome === "email_not_configured" ? 503 : 502));
       return;
@@ -517,4 +527,55 @@ test("/invite keeps the link token out of the URL, resumes after sign-in and acc
   await expect(page.getByTestId("invite-page-error")).toHaveAttribute("data-error-code", "invitation_expired");
   expect(await page.evaluate(() => sessionStorage.getItem("stockify:pending-invitation"))).toBeNull();
   await expect.poll(() => page.url()).not.toContain(rawExpired);
+});
+
+test("unit contract: invite-member failures separate business errors from service unavailability", async () => {
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 503 }).code).toBe("invitation_service_unavailable");
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 502 }).code).toBe("invitation_service_unavailable");
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 404 }).code).toBe("invitation_service_unavailable");
+  expect(classifyInviteFunctionFailure({ kind: "network" }).code).toBe("invitation_service_unavailable");
+  expect(classifyInviteFunctionFailure({ kind: "relay" }).code).toBe("invitation_service_unavailable");
+
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 502, code: "email_delivery_failed" }).code).toBe("email_delivery_failed");
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 503, code: "email_not_configured" }).code).toBe("email_not_configured");
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 409, code: "invitation_already_pending" }).code).toBe("invitation_already_pending");
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 409, code: "user_already_active_member" }).code).toBe("user_already_active_member");
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 403, code: "forbidden" }).code).toBe("forbidden");
+  expect(classifyInviteFunctionFailure({ kind: "http", status: 401 }).code).toBe("unauthenticated");
+
+  const unavailable = classifyInviteFunctionFailure({ kind: "http", status: 503 });
+  expect(unavailable.message).not.toMatch(/edge function|non-2xx|status code/i);
+  expect(unavailable.message).toContain("No invitation was sent");
+});
+
+test("an unreachable invitation service shows a clear error, keeps the dialog and its data, and never claims success", async ({ page }) => {
+  const state = await setupMock(page, { orgs: [alphaOrg()] });
+  await signIn(page, state.email, /\/app\/dashboard$/);
+  await openUsersTab(page);
+
+  await page.getByTestId("invite-member-button").click();
+  await page.locator("#invite-email").fill("later@alpha.test");
+  await page.locator("#invite-role").click();
+  await page.getByRole("option", { name: "Inventory Manager" }).click();
+
+  state.inviteOutcome = "gateway_unavailable";
+  await page.getByTestId("invite-submit").click();
+  await expect(page.getByTestId("invite-error")).toContainText("The invitation service is unavailable right now");
+  await expect(page.getByTestId("invite-error")).not.toContainText(/edge function|non-2xx/i);
+  await expect(page.getByText("Invitation sent to later@alpha.test")).toHaveCount(0);
+  await expect(page.locator("#invite-email")).toHaveValue("later@alpha.test");
+  await expect(page.locator("#invite-role")).toContainText("Inventory Manager");
+  await expect(page.getByTestId("pending-invitation-row")).toHaveCount(1);
+
+  state.inviteOutcome = "already_pending";
+  await page.getByTestId("invite-submit").click();
+  await expect(page.getByTestId("invite-error")).toContainText("A pending invitation already exists for this email.");
+  await expect(page.locator("#invite-email")).toHaveValue("later@alpha.test");
+
+  state.inviteOutcome = "ok";
+  await page.getByTestId("invite-submit").click();
+  await expect(page.getByText("Invitation sent to later@alpha.test")).toBeVisible();
+  await expect(page.locator("#invite-email")).toHaveCount(0);
+  await expect(page.getByTestId("pending-invitation-row")).toHaveCount(2);
+  expect(state.inviteBodies.at(-1)).toEqual({ organizationId: ALPHA, email: "later@alpha.test", role: "manager" });
 });

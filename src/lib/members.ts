@@ -63,6 +63,7 @@ export type MemberErrorCode =
   | "email_not_confirmed"
   | "email_not_configured"
   | "email_delivery_failed"
+  | "invitation_service_unavailable"
   | "member_not_found";
 
 export class MemberServiceError extends Error {
@@ -149,11 +150,48 @@ const MEMBER_ERROR_MESSAGES: Partial<Record<MemberErrorCode, string>> = {
   email_not_confirmed: "Confirm your email address before accepting an invitation.",
   email_not_configured: "Invitation emails are not configured yet. No invitation was created.",
   email_delivery_failed: "The invitation email could not be sent. The invitation was cancelled.",
+  invitation_service_unavailable:
+    "The invitation service is unavailable right now. No invitation was sent. Please try again later.",
   member_not_found: "This member could not be updated. Refresh the list and try again.",
 };
 
 export function memberErrorMessage(code: MemberErrorCode, fallback: string): string {
   return MEMBER_ERROR_MESSAGES[code] ?? fallback;
+}
+
+/** What the client learned from a failed call to the invite-member Edge Function. */
+export interface InviteFunctionFailure {
+  /** "http": the function or the gateway answered; "network"/"relay": no usable answer. */
+  kind: "http" | "network" | "relay";
+  status?: number;
+  /** Machine-readable `code` from the function's JSON body, when present. */
+  code?: string;
+}
+
+/**
+ * Business errors come from the function itself and always carry a `code`.
+ * An answer without one (gateway 404/5xx, e.g. Edge runtime not running) or no
+ * answer at all means the service was unreachable: nothing was created.
+ */
+export function classifyInviteFunctionFailure(failure: InviteFunctionFailure): MemberServiceError {
+  if (failure.kind === "http" && failure.code) {
+    return mapMemberError({ code: failure.code, message: failure.code, status: failure.status });
+  }
+  const unreachable =
+    failure.kind !== "http" ||
+    failure.status === undefined ||
+    failure.status === 404 ||
+    failure.status >= 500;
+  if (unreachable) {
+    return new MemberServiceError(
+      memberErrorMessage("invitation_service_unavailable", "Service unavailable."),
+      "invitation_service_unavailable",
+    );
+  }
+  if (failure.status === 401 || failure.status === 403) {
+    return mapMemberError({ message: "", status: failure.status });
+  }
+  return new MemberServiceError("The invitation could not be created. Please try again.", "unknown");
 }
 
 /**
