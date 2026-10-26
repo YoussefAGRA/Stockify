@@ -110,8 +110,11 @@ export function ItemFormSheet({
       setError("sku", { message: "SKU already exists" });
       return;
     }
+    // Editing never sends the quantity: stock changes go through a stock movement.
+    const { currentStock, ...rest } = data;
     onSave({
-      ...data,
+      ...rest,
+      ...(isEdit ? {} : { currentStock }),
       categoryId: data.categoryId || null,
       supplierId: data.supplierId || null,
       locationId: data.locationId || null,
@@ -170,8 +173,20 @@ export function ItemFormSheet({
             <legend className="text-xs font-medium uppercase tracking-wider text-muted-foreground">Stock Settings</legend>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className={labelCls}>Current Stock</label>
-                <input type="number" {...register("currentStock")} className={inputCls} />
+                <label htmlFor="item-current-stock" className={labelCls}>{isEdit ? "Current Stock" : "Opening Stock"}</label>
+                <input
+                  id="item-current-stock"
+                  type="number"
+                  {...register("currentStock")}
+                  readOnly={isEdit}
+                  aria-describedby={isEdit ? "item-current-stock-hint" : undefined}
+                  className={`${inputCls} ${isEdit ? "cursor-not-allowed bg-muted text-muted-foreground" : ""}`}
+                />
+                {isEdit && (
+                  <p id="item-current-stock-hint" className="mt-1 text-xs text-muted-foreground">
+                    Record a stock movement to change the quantity.
+                  </p>
+                )}
               </div>
               <div>
                 <label className={`${labelCls} flex items-center gap-1`}>Reorder Point <HelpTooltip text="Minimum quantity before a low-stock alert is triggered. Set based on your typical usage rate." /></label>

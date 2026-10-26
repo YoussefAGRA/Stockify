@@ -1,44 +1,27 @@
-import type { StockMovement } from "@/types/inventory";
+import { MovementType, type StockMovement } from "@/types/inventory";
+import type { Tables } from "./shared";
 
-export interface SupabaseStockMovementRow {
-  id: string;
-  item_id: string;
-  type: StockMovement["type"];
-  quantity: number;
-  from_location_id: string | null;
-  to_location_id: string | null;
-  reference: string;
-  notes: string;
-  performed_by: string;
-  created_at: string;
-}
+export type SupabaseStockMovementRow = Tables["stock_movements"]["Row"];
 
-export function mapMovementToSupabase(movement: StockMovement): SupabaseStockMovementRow {
-  return {
-    id: movement.id,
-    item_id: movement.itemId,
-    type: movement.type,
-    quantity: movement.quantity,
-    from_location_id: movement.fromLocationId,
-    to_location_id: movement.toLocationId,
-    reference: movement.reference,
-    notes: movement.notes,
-    performed_by: movement.performedBy,
-    created_at: movement.createdAt,
-  };
-}
+const MOVEMENT_TYPES = new Set<string>(Object.values(MovementType));
 
+/**
+ * The database stores a positive `quantity` and a `direction`; the domain uses a
+ * signed quantity (outgoing movements are negative). `reference_note` is the
+ * single free-text column, shown both as reference and notes.
+ */
 export function mapMovementFromSupabase(row: SupabaseStockMovementRow): StockMovement {
+  const type = MOVEMENT_TYPES.has(row.movement_type) ? (row.movement_type as MovementType) : MovementType.Adjusted;
   return {
     id: row.id,
     itemId: row.item_id,
-    type: row.type,
-    quantity: row.quantity,
+    type,
+    quantity: row.direction === "out" ? -Math.abs(row.quantity) : Math.abs(row.quantity),
     fromLocationId: row.from_location_id,
     toLocationId: row.to_location_id,
-    reference: row.reference,
-    notes: row.notes,
-    performedBy: row.performed_by,
+    reference: row.reference_note ?? "",
+    notes: row.reference_note ?? "",
+    performedBy: row.performed_by ?? "",
     createdAt: row.created_at,
   };
 }

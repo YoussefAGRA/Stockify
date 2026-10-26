@@ -84,10 +84,14 @@ export function useDeleteItem() {
 }
 
 export function useCreateMovement() {
-  return useDemoMutation<StockMovement>((store, data) => {
-    store.createMovement(data);
-    generateStockAlerts(store);
-  });
+  return useRepositoryMutation<StockMovement>(
+    (store, data) => {
+      store.createMovement(data);
+      generateStockAlerts(store);
+    },
+    (repo, data) => repo.createMovement(data),
+    notifyItemsChanged,
+  );
 }
 
 export function useCreatePurchaseOrder() {

@@ -12,6 +12,7 @@ import type {
 import { filterItems, type ItemFilters } from "@/lib/item-filters";
 import { supabase } from "@/lib/supabase/client";
 import { tenantTable } from "@/lib/supabase/tenantTable";
+import { recordStockMovement } from "@/lib/supabase/movements";
 import type { InventoryRepository } from "./types";
 import {
   mapCategoryFromSupabase,
@@ -24,7 +25,6 @@ import {
   mapLocationToSupabaseInsert,
   mapLocationUpdatesToSupabase,
   mapMovementFromSupabase,
-  mapMovementToSupabase,
   mapNotificationFromSupabase,
   mapPurchaseOrderFromSupabase,
   mapPurchaseOrderToSupabase,
@@ -89,7 +89,15 @@ export class SupabaseRepository implements InventoryRepository {
   }
 
   async deleteItem(id: string): Promise<boolean> {
-    await this.items.remove(id);
+    try {
+      await this.items.remove(id);
+    } catch (err) {
+      // stock_movements keeps its item (ON DELETE NO ACTION): history is never deleted.
+      if (typeof err === "object" && err !== null && (err as { code?: unknown }).code === "23503") {
+        throw new Error("This item has stock movement history and cannot be deleted. Archive it instead.");
+      }
+      throw err;
+    }
     return true;
   }
 
@@ -150,18 +158,19 @@ export class SupabaseRepository implements InventoryRepository {
     return true;
   }
 
-  // ─── Domains below are not yet wired to Supabase in the UI (Phase 3D-3+). ───
-  // They are organization-scoped already; their column mappings are reviewed
-  // when each domain goes live.
-
   async getMovements(): Promise<StockMovement[]> {
     const rows = await this.movements.list();
     return rows.map(mapMovementFromSupabase);
   }
 
+  /** Stock changes go through the transactional RPC only (direct inserts are revoked). */
   async createMovement(movement: StockMovement): Promise<StockMovement> {
-    return mapMovementFromSupabase(await this.movements.insert({ ...mapMovementToSupabase(movement) }));
+    return recordStockMovement(this.organizationId, movement);
   }
+
+  // ─── Domains below are not yet wired to Supabase in the UI (Phase 3D-4+). ───
+  // They are organization-scoped already; their column mappings are reviewed
+  // when each domain goes live.
 
   async getPurchaseOrders(): Promise<PurchaseOrder[]> {
     const rows = await this.purchaseOrders.list();

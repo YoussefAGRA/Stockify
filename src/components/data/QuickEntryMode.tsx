@@ -96,6 +96,7 @@ export function QuickEntryMode({ open, onOpenChange }: QuickEntryModeProps) {
         toast.success(`${movementType} ${quantity} × ${foundItem.name}`);
         resetForm();
       },
+      onError: (e) => toast.error(e.message || "Failed to log movement. Nothing was changed."),
     });
   }, [foundItem, movementType, quantity, notes, createMovement, resetForm]);
 

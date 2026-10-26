@@ -177,7 +177,15 @@ function CatalogPage() {
       createItem.mutate(newItem, {
         onSuccess: () => {
           toast.success("Item created", {
-            action: { label: "Undo", onClick: () => { deleteItem.mutate(newItem.id, { onSuccess: () => toast.success("Item creation undone") }); } },
+            action: {
+              label: "Undo",
+              onClick: () => {
+                deleteItem.mutate(newItem.id, {
+                  onSuccess: () => toast.success("Item creation undone"),
+                  onError: (e) => toast.error(e.message || "Could not undo the item creation."),
+                });
+              },
+            },
             duration: 5000,
           });
           setSheetOpen(false);

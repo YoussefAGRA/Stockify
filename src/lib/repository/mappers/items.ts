@@ -14,7 +14,7 @@ const ITEM_COLUMNS: { [K in keyof Item]?: (value: NonNullable<Item[K]> | null) =
   categoryId: (v) => ({ category_id: v }),
   status: (v) => ({ status: v ?? "active" }),
   unit: (v) => ({ unit_of_measure: v }),
-  currentStock: (v) => ({ quantity_on_hand: v ?? 0 }),
+  // currentStock has no entry: the quantity only changes through record_stock_movement.
   reorderPoint: (v) => ({ reorder_threshold: v ?? 0 }),
   reorderQuantity: (v) => ({ reorder_quantity: v ?? 0 }),
   costPrice: (v) => ({ cost_per_unit: v }),
