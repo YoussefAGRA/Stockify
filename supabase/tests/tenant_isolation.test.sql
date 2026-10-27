@@ -357,10 +357,10 @@ SELECT lives_ok(
   $$INSERT INTO public.inventory_requests (organization_id, requested_by) VALUES ('71000000-0000-4000-8000-00000000000a', '72000000-0000-4000-8000-0000000000a2')$$,
   'AUD01-001: manager can create own pending request'
 );
-SELECT lives_ok(
+SELECT throws_ok(
   $$INSERT INTO public.inventory_requests (organization_id, requested_by, status, reviewed_by, reviewed_at)
     VALUES ('71000000-0000-4000-8000-00000000000a', '72000000-0000-4000-8000-0000000000a2', 'approved', '72000000-0000-4000-8000-0000000000a2', now())$$,
-  'AUD01-001: manager keeps the existing reviewed-insert behaviour'
+  '42501', NULL, 'AUD01-005: manager cannot insert a self-approved request (self-review trigger)'
 );
 SELECT throws_ok(
   $$INSERT INTO public.inventory_requests (organization_id, requested_by) VALUES ('71000000-0000-4000-8000-00000000000a', '72000000-0000-4000-8000-0000000000a3')$$,
