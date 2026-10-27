@@ -10,7 +10,9 @@ import type {
 } from "@/types/inventory";
 import type { DemoStore } from "@/lib/demo-store";
 import { generateStockAlerts } from "@/lib/notification-generators";
-import { supabaseRepository } from "@/lib/repository";
+import type { SupabaseRepository } from "@/lib/repository";
+import { MissingOrganizationError } from "@/lib/supabase/tenantTable";
+import { useOrganizationRepository } from "@/hooks/useOrganizationRepository";
 
 interface MutationResult<TData> {
   mutate: (data: TData, opts?: { onSuccess?: () => void; onError?: (e: Error) => void }) => void;
@@ -60,7 +62,7 @@ function notifyItemsChanged() {
 export function useCreateItem() {
   return useRepositoryMutation<Item>(
     (store, data) => store.createItem(data),
-    (data) => supabaseRepository.createItem(data),
+    (repo, data) => repo.createItem(data),
     notifyItemsChanged,
   );
 }
@@ -68,7 +70,7 @@ export function useCreateItem() {
 export function useUpdateItem() {
   return useRepositoryMutation<{ id: string; updates: Partial<Item> }>(
     (store, { id, updates }) => store.updateItem(id, updates),
-    ({ id, updates }) => supabaseRepository.updateItem(id, updates),
+    (repo, { id, updates }) => repo.updateItem(id, updates),
     notifyItemsChanged,
   );
 }
@@ -76,16 +78,20 @@ export function useUpdateItem() {
 export function useDeleteItem() {
   return useRepositoryMutation<string>(
     (store, id) => store.deleteItem(id),
-    (id) => supabaseRepository.deleteItem(id),
+    (repo, id) => repo.deleteItem(id),
     notifyItemsChanged,
   );
 }
 
 export function useCreateMovement() {
-  return useDemoMutation<StockMovement>((store, data) => {
-    store.createMovement(data);
-    generateStockAlerts(store);
-  });
+  return useRepositoryMutation<StockMovement>(
+    (store, data) => {
+      store.createMovement(data);
+      generateStockAlerts(store);
+    },
+    (repo, data) => repo.createMovement(data),
+    notifyItemsChanged,
+  );
 }
 
 export function useCreatePurchaseOrder() {
@@ -110,10 +116,11 @@ function notifySuppliersChanged() {
 
 function useRepositoryMutation<TData>(
   demoHandler: (store: DemoStore, data: TData) => unknown,
-  remoteHandler: (data: TData) => Promise<unknown>,
+  remoteHandler: (repository: SupabaseRepository, data: TData) => Promise<unknown>,
   notifyChanged: () => void,
 ): MutationResult<TData> {
   const { isDemo, demoStore, bumpVersion } = useDemo();
+  const repository = useOrganizationRepository();
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
@@ -127,7 +134,10 @@ function useRepositoryMutation<TData>(
             bumpVersion();
             return result;
           })
-        : remoteHandler(data);
+        : Promise.resolve().then(() => {
+            if (!repository) throw new MissingOrganizationError();
+            return remoteHandler(repository, data);
+          });
 
       operation
         .then(() => {
@@ -144,7 +154,7 @@ function useRepositoryMutation<TData>(
           setIsLoading(false);
         });
     },
-    [bumpVersion, demoHandler, demoStore, isDemo, notifyChanged, remoteHandler],
+    [bumpVersion, demoHandler, demoStore, isDemo, notifyChanged, remoteHandler, repository],
   );
 
   return { mutate, isLoading, error };
@@ -153,7 +163,7 @@ function useRepositoryMutation<TData>(
 export function useCreateSupplier() {
   return useRepositoryMutation<Supplier>(
     (store, data) => store.createSupplier(data),
-    (data) => supabaseRepository.createSupplier(data),
+    (repo, data) => repo.createSupplier(data),
     notifySuppliersChanged,
   );
 }
@@ -161,7 +171,7 @@ export function useCreateSupplier() {
 export function useUpdateSupplier() {
   return useRepositoryMutation<{ id: string; updates: Partial<Supplier> }>(
     (store, { id, updates }) => store.updateSupplier(id, updates),
-    ({ id, updates }) => supabaseRepository.updateSupplier(id, updates),
+    (repo, { id, updates }) => repo.updateSupplier(id, updates),
     notifySuppliersChanged,
   );
 }
@@ -169,7 +179,7 @@ export function useUpdateSupplier() {
 export function useDeleteSupplier() {
   return useRepositoryMutation<string>(
     (store, id) => store.deleteSupplier(id),
-    (id) => supabaseRepository.deleteSupplier(id),
+    (repo, id) => repo.deleteSupplier(id),
     notifySuppliersChanged,
   );
 }
@@ -184,18 +194,39 @@ export function useUpdateRequest() {
   );
 }
 
+// ─── Location mutations ─────────────────────────────────
+function notifyLocationsChanged() {
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(new Event("inventory:locations:changed"));
+  }
+}
+
 export function useCreateLocation() {
-  return useDemoMutation<Location>((store, data) => store.createLocation(data));
+  return useRepositoryMutation<Location>(
+    (store, data) => store.createLocation(data),
+    (repo, data) => repo.createLocation(data),
+    notifyLocationsChanged,
+  );
 }
 
 export function useUpdateLocation() {
-  return useDemoMutation<{ id: string; updates: Partial<Location> }>((store, { id, updates }) =>
-    store.updateLocation(id, updates),
+  return useRepositoryMutation<{ id: string; updates: Partial<Location> }>(
+    (store, { id, updates }) => store.updateLocation(id, updates),
+    (repo, { id, updates }) => repo.updateLocation(id, updates),
+    notifyLocationsChanged,
   );
 }
 
 export function useDeleteLocation() {
-  return useDemoMutation<string>((store, id) => store.deleteLocation(id));
+  return useRepositoryMutation<string>(
+    (store, id) => store.deleteLocation(id),
+    (repo, id) => repo.deleteLocation(id),
+    () => {
+      // The database detaches items (ON DELETE SET NULL), so items reload too.
+      notifyLocationsChanged();
+      notifyItemsChanged();
+    },
+  );
 }
 
 // ─── Category mutations ─────────────────────────────────
@@ -212,7 +243,7 @@ export function useCreateCategory() {
       id: crypto.randomUUID(),
       createdAt: new Date().toISOString(),
     }),
-    (data) => supabaseRepository.createCategory(data),
+    (repo, data) => repo.createCategory(data),
     notifyCategoriesChanged,
   );
 }
@@ -220,7 +251,7 @@ export function useCreateCategory() {
 export function useUpdateCategory() {
   return useRepositoryMutation<{ id: string; updates: Partial<import("@/types/inventory").Category> }>(
     (store, { id, updates }) => store.updateCategory(id, updates),
-    ({ id, updates }) => supabaseRepository.updateCategory(id, updates),
+    (repo, { id, updates }) => repo.updateCategory(id, updates),
     notifyCategoriesChanged,
   );
 }
@@ -228,7 +259,7 @@ export function useUpdateCategory() {
 export function useDeleteCategory() {
   return useRepositoryMutation<string>(
     (store, id) => store.deleteCategory(id),
-    (id) => supabaseRepository.deleteCategory(id),
+    (repo, id) => repo.deleteCategory(id),
     notifyCategoriesChanged,
   );
 }

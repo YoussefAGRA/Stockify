@@ -102,9 +102,78 @@ async function setupMockSupabaseAuth(page: Page, options: MockAuthOptions = {}) 
     });
   });
 
+  const defaultOrgId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const defaultOrg = {
+    id: defaultOrgId,
+    name: "Stockify Test Org",
+    slug: "stockify-test-org",
+    created_by: userId,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+
   // Intercept PostgREST endpoints (default empty arrays for inventory tables)
   await page.route("**/rest/v1/**", async (route) => {
     const url = route.request().url();
+
+    if (url.includes("/rest/v1/organization_members")) {
+      if (roleDelayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, roleDelayMs));
+      }
+
+      if (roleStatus >= 400) {
+        await route.fulfill({
+          status: roleStatus,
+          contentType: "application/json",
+          body: JSON.stringify({
+            message: "Database error reading organization_members",
+            code: "42501",
+          }),
+        });
+        return;
+      }
+
+      const memberPayload = [
+        {
+          id: "member-target-user",
+          organization_id: defaultOrgId,
+          user_id: userId,
+          role,
+          status: "active",
+          invited_by: null,
+          joined_at: "2026-01-01T00:00:00.000Z",
+          updated_at: "2026-01-01T00:00:00.000Z",
+          organizations: defaultOrg,
+        },
+      ];
+
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(memberPayload),
+      });
+      return;
+    }
+
+    if (url.includes("/rest/v1/profiles")) {
+      const accept = route.request().headers()["accept"] ?? "";
+      const profileRow = {
+        id: userId,
+        full_name: fullName,
+        avatar_url: null,
+        active_organization_id: defaultOrgId,
+        created_at: "2026-01-01T00:00:00.000Z",
+        updated_at: "2026-01-01T00:00:00.000Z",
+      };
+      await route.fulfill({
+        status: 200,
+        contentType: "application/json",
+        body: JSON.stringify(
+          accept.includes("application/vnd.pgrst.object+json") ? profileRow : [profileRow],
+        ),
+      });
+      return;
+    }
 
     if (url.includes("/rest/v1/user_roles")) {
       if (roleDelayMs > 0) {

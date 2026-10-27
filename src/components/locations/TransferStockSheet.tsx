@@ -120,6 +120,7 @@ export function TransferStockSheet({
           form.reset();
           onOpenChange(false);
         },
+        onError: (e) => toast.error(e.message || "Failed to transfer stock. Nothing was changed."),
       },
     );
   }

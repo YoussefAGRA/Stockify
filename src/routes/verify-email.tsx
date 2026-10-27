@@ -32,14 +32,6 @@ export const Route = createFileRoute("/verify-email")({
   }),
 });
 
-function maskEmail(email: string | undefined): string {
-  if (!email) return "your email";
-  const [localPart, domain] = email.split("@");
-  if (!domain) return email;
-  if (localPart.length <= 2) return `${localPart[0]}***@${domain}`;
-  return `${localPart[0]}${localPart[1]}***@${domain}`;
-}
-
 function VerifyEmailPage() {
   const { t } = useTranslation("auth");
   const navigate = useNavigate();
@@ -122,6 +114,14 @@ function VerifyEmailPage() {
 
       if (error) {
         console.error("RPC error checking status:", error);
+        return;
+      }
+
+      // No tracking row for this token (e.g. re-signup of an unconfirmed email):
+      // stop polling and fall back to the plain "check your inbox" screen.
+      if (data?.unknown) {
+        if (pollingInterval.current) clearInterval(pollingInterval.current);
+        clearVerificationToken();
         return;
       }
 
@@ -250,7 +250,7 @@ function VerifyEmailPage() {
   };
 
   const isResendDisabled = resendLoading || cooldown > 0 || !resolvedEmail || emailConfirmed;
-  const maskedEmail = maskEmail(resolvedEmail);
+  const sentToEmail = resolvedEmail?.trim() || null;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4 py-16 relative overflow-hidden">
@@ -344,10 +344,17 @@ function VerifyEmailPage() {
             </div>
             <div className="space-y-2">
               <h2 className="text-3xl font-semibold tracking-tight text-foreground">{t("verify.title")}</h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                <Trans i18nKey="verify.description" ns="auth">
-                  We've sent a verification link to <strong className="font-medium text-foreground">{maskedEmail}</strong>.
-                </Trans>
+              <p data-testid="verify-description" className="text-muted-foreground text-sm leading-relaxed">
+                {sentToEmail ? (
+                  <Trans
+                    i18nKey="verify.description"
+                    ns="auth"
+                    values={{ email: sentToEmail }}
+                    components={{ 1: <strong className="font-medium text-foreground break-all" /> }}
+                  />
+                ) : (
+                  t("verify.descriptionNoEmail")
+                )}
               </p>
               <p className="text-xs text-muted-foreground mt-2">
                 {t("verify.autoUpdate")}

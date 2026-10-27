@@ -135,7 +135,7 @@ export function LocationFormSheet({ open, onOpenChange, editLocation }: Location
       );
     } else {
       const newLocation: Location = {
-        id: `loc-${Date.now()}`,
+        id: crypto.randomUUID(),
         name: values.name,
         type: values.type,
         parentId: values.parentId,

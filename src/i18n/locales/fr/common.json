@@ -74,7 +74,14 @@
     "notFoundTitle": "Page introuvable",
     "notFoundDescription": "La page demandée n'existe pas ou n'est plus disponible.",
     "returnHome": "Retour à l'accueil",
-    "goToDashboard": "Accéder au tableau de bord"
+    "goToDashboard": "Accéder au tableau de bord",
+    "switchOrganization": "Changer d'organisation",
+    "activeOrganization": "Espace actif",
+    "organizationSwitched": "Espace actif : {{name}}",
+    "organizationSwitchFailed": "Impossible de changer d'organisation.",
+    "organizationLoadErrorTitle": "Impossible de charger votre organisation",
+    "organizationLoadErrorDescription": "Nous n'avons pas pu vérifier vos appartenances d'organisation. Par mesure de sécurité, l'accès est temporairement restreint.",
+    "retryLoadingOrganization": "Réessayer le chargement"
   },
   "status": {
     "inStock": "En stock",

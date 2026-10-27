@@ -28,12 +28,23 @@ export async function getSession() {
 
 /**
  * Register a new user using email and password, optionally storing full_name in user metadata.
+ * When provided, verificationTokenHash is consumed by the signup trigger to create the
+ * cross-browser verification tracking row; it is not persisted in user metadata.
  */
-export async function signUp(email: string, password: string, fullName?: string) {
+export async function signUp(
+  email: string,
+  password: string,
+  fullName?: string,
+  verificationTokenHash?: string,
+) {
   const trimmedName = fullName?.trim();
+  const metadata: Record<string, string> = {};
+  if (trimmedName) metadata.full_name = trimmedName;
+  if (verificationTokenHash) metadata.verification_token_hash = verificationTokenHash;
+
   const { data, error } = await supabase.auth.signUp(
-    trimmedName
-      ? { email, password, options: { data: { full_name: trimmedName } } }
+    Object.keys(metadata).length > 0
+      ? { email, password, options: { data: metadata } }
       : { email, password },
   );
   if (error) throw error;

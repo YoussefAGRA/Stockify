@@ -154,7 +154,7 @@ function CatalogPage() {
       });
     } else {
       const newItem: Item = {
-        id: `item-${Date.now()}`,
+        id: crypto.randomUUID(),
         sku: data.sku ?? "",
         barcode: data.barcode ?? null,
         name: data.name ?? "",
@@ -177,7 +177,15 @@ function CatalogPage() {
       createItem.mutate(newItem, {
         onSuccess: () => {
           toast.success("Item created", {
-            action: { label: "Undo", onClick: () => { deleteItem.mutate(newItem.id, { onSuccess: () => toast.success("Item creation undone") }); } },
+            action: {
+              label: "Undo",
+              onClick: () => {
+                deleteItem.mutate(newItem.id, {
+                  onSuccess: () => toast.success("Item creation undone"),
+                  onError: (e) => toast.error(e.message || "Could not undo the item creation."),
+                });
+              },
+            },
             duration: 5000,
           });
           setSheetOpen(false);
@@ -396,7 +404,7 @@ function CatalogPage() {
           for (const row of rows) {
             try {
               const newItem: Item = {
-                id: `item-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                id: crypto.randomUUID(),
                 sku: row.sku ?? "",
                 barcode: row.barcode ?? null,
                 name: row.name ?? "",
@@ -416,7 +424,9 @@ function CatalogPage() {
                 createdAt: new Date().toISOString(),
                 updatedAt: new Date().toISOString(),
               };
-              createItem.mutate(newItem);
+              await new Promise<void>((resolve, reject) => {
+                createItem.mutate(newItem, { onSuccess: resolve, onError: reject });
+              });
               created++;
             } catch {
               failed++;

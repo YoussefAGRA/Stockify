@@ -1,4 +1,4 @@
-import { type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import { useRole } from "@/hooks/useRole";
 import type { UserRoleType } from "@/lib/roles";
 
@@ -24,11 +24,17 @@ const ACTION_ROLES: Record<PermissionAction, UserRoleType[]> = {
 };
 
 export function usePermissions() {
-  const { role } = useRole();
+  const { role, hasActiveOrganization, loading } = useRole();
 
-  const can = (action: PermissionAction): boolean => {
-    return ACTION_ROLES[action]?.includes(role) ?? false;
-  };
+  const can = useCallback(
+    (action: PermissionAction): boolean => {
+      if (loading || !hasActiveOrganization) {
+        return false;
+      }
+      return ACTION_ROLES[action]?.includes(role) ?? false;
+    },
+    [hasActiveOrganization, loading, role],
+  );
 
   return { can };
 }
