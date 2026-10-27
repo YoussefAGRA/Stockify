@@ -13,15 +13,21 @@ SELECT ok(
   'the public schema has tables (T1 checks are not vacuous)'
 );
 SELECT is_empty(
-  $$SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public'
-      AND has_table_privilege('anon', format('public.%I', tablename), 'TRUNCATE')$$,
+  $$SELECT c.relname
+    FROM pg_class AS c
+    JOIN pg_namespace AS n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+      AND has_table_privilege('anon', c.oid, 'TRUNCATE')$$,
   'anon has TRUNCATE on no public table'
 );
 SELECT is_empty(
-  $$SELECT tablename FROM pg_tables
-    WHERE schemaname = 'public'
-      AND has_table_privilege('authenticated', format('public.%I', tablename), 'TRUNCATE')$$,
+  $$SELECT c.relname
+    FROM pg_class AS c
+    JOIN pg_namespace AS n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public'
+      AND c.relkind IN ('r', 'p')
+      AND has_table_privilege('authenticated', c.oid, 'TRUNCATE')$$,
   'authenticated has TRUNCATE on no public table'
 );
 
