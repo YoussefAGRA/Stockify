@@ -171,7 +171,7 @@ SELECT throws_ok(
     VALUES ('71000000-0000-4000-8000-00000000000a', '76000000-0000-4000-8000-0000000000a1', 1, 'in', 'received', 6)$$,
   '42501', NULL, 'S4 anon: direct stock movement insert refused (privilege)'
 );
-WITH u AS (UPDATE public.items SET name = 'anon edit' RETURNING 1) SELECT is(count(*)::int, 0, 'S4 anon: update affects zero rows (RLS)') FROM u;
+SELECT throws_ok($$UPDATE public.items SET name = 'anon edit'$$, '42501', NULL, 'S4 anon: update refused (privilege)');
 RESET ROLE;
 
 -- ─── S5. Inserts as a manager of A ───────────────────────────────────────────

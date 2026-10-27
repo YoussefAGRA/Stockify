@@ -116,8 +116,10 @@ SELECT is(count(*)::int, 0, 'C-B3 B manager: cannot review an A request, zero ro
 RESET ROLE;
 
 SET LOCAL ROLE anon;
-WITH u AS (UPDATE public.inventory_requests SET reviewed_by = NULL WHERE organization_id = '8b000000-0000-4000-8000-00000000000a' RETURNING 1)
-SELECT is(count(*)::int, 0, 'C-B4 anon: zero rows updated (RLS, no anon policy)') FROM u;
+SELECT throws_ok(
+  $$UPDATE public.inventory_requests SET reviewed_by = NULL WHERE organization_id = '8b000000-0000-4000-8000-00000000000a'$$,
+  '42501', NULL, 'C-B4 anon: update of review fields refused (privilege)'
+);
 RESET ROLE;
 
 SELECT set_config('request.jwt.claims', '{"sub":"8a000000-0000-4000-8000-0000000000a2","role":"authenticated"}', true);
